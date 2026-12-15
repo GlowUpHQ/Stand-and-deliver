@@ -186,7 +186,7 @@ body.imp2 #stage,body.imp2 #bg{filter:grayscale(1) contrast(7) brightness(1.3)}
  <div class="hero"></div>
  <h2>Stand and Deliver</h2>
  <p>Two wizards. One arena. Pick your card in secret, unleash it, then fling the dice. First to fall loses.</p>
- <div class="stack"><button class="btn" id="stBtn">Story<small>A randomly generated quest</small></button><button class="btn" id="contBtn" style="display:none">Continue story</button><button class="btn" id="arcBtn">Arcade<small>How many fights can you survive?</small></button><button class="btn ghost" id="goBtn">Quick duel</button><button class="btn ghost" id="rulesBtn">How to play</button></div><div class="soon" id="bestTxt"></div>
+ <div class="stack"><button class="btn" id="stBtn">Story<small>A randomly generated quest</small></button><button class="btn" id="contBtn" style="display:none">Continue story</button><button class="btn" id="arcBtn">Arcade<small>Winner stays on. How many can you beat?</small></button><button class="btn ghost" id="goBtn">Quick duel</button><button class="btn ghost" id="rulesBtn">How to play</button></div><div class="soon" id="bestTxt"></div>
  <div class="soon">A Hidden Wizard Games duel. Online battles against friends are coming next.</div>
 </div></div>
 
@@ -1273,7 +1273,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[
 function build(){deck=[];for(const id in D){const k=D[id][4]||1;for(let i=0;i<k;i++)deck.push(card(id))}shuffle(deck);disc=[]}
 function take(){if(!deck.length){deck=shuffle(disc);disc=[]}return deck.pop()}
 function deckUI(){$('deckN').textContent=deck.length+' cards';$('deck').style.visibility=deck.length||disc.length?'visible':'hidden'}
-async function give(p,k,fast){for(let i=0;i<k;i++){const c=(p===E&&RUN&&RUN.foe&&Math.random()<.45)?card(RUN.foe.deck[rnd(RUN.foe.deck.length)]):take();if(!c)return;if(p===H){await fly($('hand'),c,true)}else await fly($('eSide'),c,false);p.hand.push(c);render();deckUI();if(fast)await sleep(10)}}
+async function give(p,k,fast){for(let i=0;i<k;i++){const c=(p===E&&RUN&&RUN.foe&&RUN.foe.deck&&Math.random()<.45)?card(RUN.foe.deck[rnd(RUN.foe.deck.length)]):take();if(!c)return;if(p===H){await fly($('hand'),c,true)}else await fly($('eSide'),c,false);p.hand.push(c);render();deckUI();if(fast)await sleep(10)}}
 // ================= ADVENTURE: ARCADE + STORY =================
 let RUN=null;
 const SKILLS=[['might','Might','💪'],['agility','Agility','🤸'],['wits','Wits','🧠'],['charm','Charm','🗣️']];
@@ -1340,7 +1340,7 @@ function heroBar(){const h=RUN.hero,s=heroStats(h);const gear=Object.keys(SLOTN)
  <div class="hbRow">${SKILLS.map(([k,n,i])=>`<span title="${n}">${i} ${n} ${h.sk[k]}</span>`).join('')}</div>
  <div class="hbRow"><span>⚔️ +${s.mel}</span><span>✨ +${s.mag}</span><span>🛡️ ${s.dmel}</span><span>🔮 ${s.dmag}</span></div>
  <div class="hbGear">${gear}</div>${h.satchel.length?`<div class="sat">${h.satchel.map(id=>`<i style="background-image:url(cards/${id}.jpg)" title="${D[id][0]}"></i>`).join('')}</div>`:''}</div>`}
-function scene(title,text,choices,opt={}){return new Promise(res=>{$('campHero').innerHTML=RUN?heroBar():'';$('campT').textContent=title;$('campP').innerHTML=text;$('campArt').innerHTML=opt.art||'';
+function scene(title,text,choices,opt={}){return new Promise(res=>{$('campHero').innerHTML=RUN&&!opt.noHero?heroBar():'';$('campT').textContent=title;$('campP').innerHTML=text;$('campArt').innerHTML=opt.art||'';
  $('campBtns').innerHTML=choices.map((b,i)=>`<button class="btn${b.ghost?' ghost':''}" data-a="${i}"${b.dis?' disabled':''}>${b.t}${b.sub?`<small>${b.sub}</small>`:''}</button>`).join('');
  $('camp').classList.toggle('peek',!!opt.peek);$('campBox').scrollTop=0;
  $('campBtns').onclick=e=>{const a=e.target.closest('[data-a]');if(!a||a.disabled)return;au();S.flutter&&S.flutter();res(choices[+a.dataset.a].v)};modal('camp')})}
@@ -1397,11 +1397,12 @@ async function npc(beat){const [n,who]=r_(ST.npcs),h=RUN.hero,S0=RUN.story,kind=
   if(v=='x')return;const r=await d20(h.sk[v],v=='might'?12:14,v=='might'?'Might':'Charm');if(r.ok){const g=v=='charm'?30:18;h.gold+=g;await scene('Grateful',`"Bless you!" ${n} pays you <b>${g} gold</b>.`,[{t:'Onward',v:1}])}else{h.hp=Math.max(1,h.hp-2);await scene('Ouch','It goes badly. You lose 2 ❤️ and get no reward.',[{t:'Onward',v:1}])}}
  else{const v=await scene(n,`${n}, ${who}, rattles a cup of dice. "Ten gold says you can't beat an 11."`,[{t:'Bet 10 gold',v:1,dis:h.gold<10},{t:'No thanks',v:0,ghost:true}]);if(!v)return;h.gold-=10;const r=await d20(0,11,'Luck');if(r.ok){h.gold+=25;await scene('Winner!','You scoop up 25 gold.',[{t:'Onward',v:1}])}else await scene('Unlucky',`${n} pockets your coin with a wink.`,[{t:'Onward',v:1}])}}
 // ---------- arcade ----------
-async function arcade(){RUN={mode:'arcade',hero:newHero(),depth:0};await createHero();
- while(RUN){RUN.depth++;const n=RUN.depth,boss=n%5==0,m=boss?r_(ST.villains):r_(MONSTERS);
-  const foe=makeFoe(m,Math.min(10,Math.floor(n/2)),boss,boss?m.n:null,boss?Math.min(30,16+n):0);if(!await battle(foe,`Arena fight ${n}${boss?': a champion enters!':''}`))return death();
-  while(1){const v=await scene('Between fights',`${RUN.hero.wins} win${RUN.hero.wins==1?'':'s'} so far. The crowd roars for more.`,[{t:'Next fight',v:'f'},{t:'Visit the shop',v:'s',ghost:true},{t:'Rest',sub:'Heal 6 for 10 gold',v:'r',ghost:true,dis:RUN.hero.gold<10||RUN.hero.hp>=RUN.hero.max}]);
-   if(v=='f')break;if(v=='s')await shop('Arena Armoury');if(v=='r'){RUN.hero.gold-=10;RUN.hero.hp=Math.min(RUN.hero.max,RUN.hero.hp+6)}}}}
+async function arcade(){RUN={mode:'arcade',hero:{name:'You',look:randLook(),hp:20,max:20,gold:0,sk:{might:0,agility:0,wits:0,charm:0},gear:{},satchel:[],wins:0},depth:0};
+ while(RUN){RUN.depth++;const L=randLook();const foe={name:'Rival',look:L,hp:20,deck:null,tr:[],boss:false,tier:0};
+  RUN.foe=foe;const t=await new Promise(res=>{RUN.fightRes=res;modal('camp',false);start()});const h=RUN.hero;h.hp=Math.max(0,H.hp);
+  if(t!='Victory'){const b=runBest();runSetBest(h.wins);const v=await scene('Game over',`You won <b>${h.wins}</b> fight${h.wins==1?'':'s'} in a row.${h.wins>b?'<br><b>New best!</b>':b?`<br>Best: ${b} wins.`:''}`,[{t:'Play again',v:1},{t:'Main menu',v:0,ghost:true}],{noHero:1});RUN=null;return v}
+  h.wins++;const rec=Math.min(5,h.max-h.hp);h.hp+=rec;
+  await scene(`${h.wins} win${h.wins==1?'':'s'}!`,`You stay on. A new challenger steps into the arena…${rec?`<br><span class="dim">You catch your breath: +${rec} health (now ${h.hp}).</span>`:''}`,[{t:'Next fight',v:1}],{noHero:1})}}
 async function createHero(){const h=RUN.hero;while(1){LOOK[0]=h.look;nameFighters();const L=h.look;
   const v=await scene('Your hero',`<b>${h.name}</b>, ${({wiz:'wizard',adv:'adventurer',dwarf:'dwarf',elf:'elf',orc:'orc'})[L.kind]}.<br><span class="dim">That's them on the left of the arena.</span>`,[{t:'Choose this hero',v:1},{t:'Reroll look',v:2,ghost:true},{t:'New name',v:3,ghost:true}],{peek:1});
   if(v==1)break;if(v==2){h.look=randLook();for(const f of FT){f.base=stanceOf(f)}}if(v==3)h.name=heroName()}}
@@ -1663,7 +1664,8 @@ $('musBtn').onclick=()=>{mOn=!mOn;au();save();tools();if(musBus)musBus.gain.setT
 tools();
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('show'));
 $('goBtn').onclick=()=>{au();musicStart();RUN=null;modal('start',false);start()};
-$('arcBtn').onclick=()=>{au();musicStart();modal('start',false);arcade()};
+$('arcBtn').onclick=()=>{au();musicStart();modal('start',false);arcadeGo()};
+async function arcadeGo(){while(await arcade()){}modal('camp',false);refreshMenu();modal('start')}
 $('stBtn').onclick=()=>{au();musicStart();modal('start',false);story()};
 $('contBtn').onclick=()=>{const sv=runLoad();if(!sv)return;au();musicStart();RUN=sv;modal('start',false);story(true)};
 $('menuBtn').onclick=()=>{modal('over',false);RUN=null;refreshMenu();modal('start')};

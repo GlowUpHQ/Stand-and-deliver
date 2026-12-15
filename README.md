@@ -22,7 +22,7 @@ Open `index.html` in a browser, or switch on GitHub Pages (Settings, then Pages,
 
 - [x] Play against the computer
 - [x] Five races, six random arenas, animated spells and smooth cartoon motion
-- [x] Arcade mode: endless fights with gold, a shop and a high score
+- [x] Arcade mode: winner stays on, see how many rivals you can beat in a row
 - [x] Story mode: randomly generated quests with NPCs, puzzles, monsters, shops and bosses
 - [ ] Online play against friends
 - [ ] App Store and Google Play release

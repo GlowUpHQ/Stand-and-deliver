@@ -667,7 +667,7 @@ function raceHead(c,f,L,sw){c.strokeStyle=OUT;c.lineWidth=1.7/(L.hs||1);
 }}
 
 function drawBody(c,f){OUT=INK;try{drawF0(c,f)}finally{OUT=OUTK}}
-function drawF(c,f){const sq=f.sq||0;if(Math.abs(sq)>.002){const R0=rig(f),ax=R0.hip[0];c.save();c.translate(ax,GY);c.scale(1-sq*.55,1+sq);c.translate(-ax,-GY);drawBody(c,f);c.restore()}else drawBody(c,f)}
+function drawF(c,f){const sq=f.sq||0,tx=f.tsx==null?1:f.tsx;if(Math.abs(sq)>.002||tx<.999){const R0=rig(f),ax=R0.hip[0];c.save();c.translate(ax,GY);c.scale((1-sq*.55)*tx,1+sq);c.translate(-ax,-GY);drawBody(c,f);c.restore()}else drawBody(c,f)}
 function drawF0(c,f){const R=rig(f),L=LOOK[f.i],s=R.s;CD=R.d;BW=L.bw||1;c.lineWidth=1.1*s;c.strokeStyle=OUT;c.lineJoin='round';c.lineCap='round';
  if(L.kind!='wiz'&&!L.noCape)cape(c,R,L,f);
  armD(c,f,R,L,2,true);leg(c,R,L,R.k2,R.f2,true);leg(c,R,L,R.k1,R.f1,false);skirt(c,R,L);torso(c,R,L);headD(c,f,R,L);c.lineWidth=1.7*s;armD(c,f,R,L,1,false);if(f.props[1]&&f.props[1].startsWith('shield')){c.lineWidth=1.7*s;prop(c,f,R,f.props[1],R.h2,R.e2);c.strokeStyle=OUT}}
@@ -800,7 +800,8 @@ function spell(type,col,style='bolt'){return async(f,o,hit)=>{f.props=[null,null
  else if(style=='big'){await A(f,[{d:150,p:{...PO.push},e:'out',go:rel}]);hitstop(60);await beam(f,o,col,'rainbow',820,hit)}
  else{await A(f,[{d:120,p:{...PO.push},e:'out',go:rel}]);await shoot(f,o,type,col,hit,type=='skull'?-50:type=='orb'?-34:0)}
  f.glow=0;f.chg=null;f.aura=null;await A(f,[{d:300,p:{...f.base}}])}}
-function guard(kind){return async(f,o)=>{if(kind=='hop'||kind=='dodge'){f.dodge=kind;f.base={...STANCE,th1:.7,sh1:-1.1,th2:-.5,sh2:-.6,t:.22};S.whoosh();await A(f,[{d:120,p:{...STANCE,t:.26,th1:.6,sh1:-1},e:'sine'},{d:280,p:{...f.base},e:'back'}]);return}
+function guard(kind){return async(f,o)=>{if(kind=='hop'){f.dodge=kind;await A(f,[{d:120,p:{...f.base,t:.05,h:.1},e:'sine'}]);await turnF(f);f.base={...STANCE,t:.32,h:-.1,th1:.85,sh1:-1.3,th2:-.55,sh2:-.7,ua1:.9,fa1:1.4,ua2:-.6,fa2:1.2};await A(f,[{d:260,p:{...f.base},e:'back'}]);return}
+ if(kind=='dodge'){f.dodge=kind;f.base={...STANCE,th1:.7,sh1:-1.1,th2:-.5,sh2:-.6,t:.22};S.whoosh();await A(f,[{d:120,p:{...STANCE,t:.26,th1:.6,sh1:-1},e:'sine'},{d:280,p:{...f.base},e:'back'}]);return}
  if(kind=='shieldR'||kind=='shieldT'){f.props=[null,kind];f.base={...STANCE,...PO.guardS}}
  else if(kind=='parry'){f.props=['sword',null];f.base={...STANCE,...PO.guardW}}
 
@@ -986,12 +987,16 @@ function cutDraw(c,dt){if(!CUT)return;const C=CUT;C.t+=dt;const r=C.t/C.dur;if(r
  c.restore()}
 const CUTIN=new Set(['spirit_blast','reckless_charge','assassinate','frenzy2','power_strike','brutal_cleave','curse','battle_focus','life_leech']);
 async function perform(p,c,hit){const f=fOf(p),o=FT[1-f.i];let fired=false;const h=()=>{if(!fired){fired=true;hit&&hit()}};
- const rage=c.id=='frenzy'&&p.hp<10,mv=MOVES[c.id+((c.id=='assassinate'&&p.x.ass)||rage?'2':'')]||MOVES[c.id];if(RM||!mv){h();return}const sup=rage?SUPERS.frenzy:SUPERS[c.id];const key=rage?'frenzy2':c.id;if((RT.get(p)||0)>=10)await cutIn(f,(D[c.id]?D[c.id][0]:c.id).toUpperCase()+'!',COL[D[c.id]?D[c.id][1]:'mel']);if(c.t=='mel')aSpeed('horiz',520,COL.mel,f.dir);if(sup){aSpeed('focus',900,'#fff');await sup(f,o,h,mv)}else await mv(f,o,h);h()}
+ const rage=c.id=='frenzy'&&p.hp<10,mv=MOVES[c.id+((c.id=='assassinate'&&p.x.ass)||rage?'2':'')]||MOVES[c.id];if(RM||!mv){h();return}const sup=rage?SUPERS.frenzy:SUPERS[c.id];const key=rage?'frenzy2':c.id;if((c.t=='mag'||c.t=='mel')&&(RT.get(p)||0)>=10)await cutIn(f,(D[c.id]?D[c.id][0]:c.id).toUpperCase()+'!',COL[D[c.id]?D[c.id][1]:'mel']);if(c.t=='mel')aSpeed('horiz',520,COL.mel,f.dir);if(sup){aSpeed('focus',900,'#fff');await sup(f,o,h,mv)}else await mv(f,o,h);h()}
 async function snatch(p){const f=fOf(p),o=FT[1-f.i],R=reach();S.whoosh();await A(f,[{d:180,p:{...PO.dash,X:R*.8}},{d:90,p:{...PO.point,X:R},e:'out',go:()=>{const c=chestOf(o);burst(c[0],c[1],'#ffd23f',14,160,200,.7,3)}},{d:100},{d:260,p:{...f.base},e:'io'}])}
-function fLeap(f){const k=f.dodge;f.dodge=null;S.whoosh();const room=Math.max(14,(f.dir>0?f.home:FW-f.home)/US-28),bx=(f.base.X||0)-Math.min(k=='hop'?64:54,room);
+function flipDir(f){f.dir=-f.dir;f.flipped=!f.flipped;for(const o of [f.pose,f.base,f.dp,f.px])if(o&&o.X!=null)o.X=-o.X;if(f.dv&&f.dv.X)f.dv.X=-f.dv.X}
+function turnF(f,ms=240){S.whoosh();return new Promise(res=>{const t0=performance.now();f._tf=0;const step=()=>{const r=Math.min(1,(performance.now()-t0)/ms);if(r>=.5&&!f._tf){f._tf=1;flipDir(f)}f.tsx=Math.max(.06,Math.abs(Math.cos(r*Math.PI)));if(r<1)requestAnimationFrame(step);else{f.tsx=1;res()}};step()})}
+function fLeap(f){if(f.flipped&&f.dodge=='hop'){f.dodge=null;S.whoosh();const room=Math.max(10,(f.dir<0?f.home:FW-f.home)/US-46),bx=(f.base.X||0)+Math.min(70,room);f.base={...STANCE,X:bx,t:.2};
+  A(f,[{d:70,p:{Y:-6,t:.35,th1:1.1,sh1:-1.8,th2:.2,sh2:-1.4}},{d:340,p:{X:bx-10,Y:46,t:.6,R:Math.PI*2,th1:1.7,sh1:-2.5,th2:1.5,sh2:-2.4,ua1:.9,fa1:2,ua2:.8,fa2:2},e:'out'},{d:200,p:{...STANCE,X:bx,R:Math.PI*2,t:.2},e:'in',on:()=>{f.pose.R=0;if(f.dp)f.dp.R=0}}]);return}
+const k=f.dodge;f.dodge=null;S.whoosh();const room=Math.max(14,(f.dir>0?f.home:FW-f.home)/US-28),bx=(f.base.X||0)-Math.min(k=='hop'?64:54,room);
  if(k=='hop'){f.base={...STANCE,X:bx};A(f,[{d:70,p:{Y:-6,th1:.95,sh1:-1.7,th2:.35,sh2:-1.5,t:.15}},{d:360,p:{X:bx+6,Y:52,R:-Math.PI*2,th1:1.6,sh1:-2.4,th2:1.4,sh2:-2.4,ua1:.6,fa1:2,ua2:.5,fa2:2},e:'out'},{d:200,p:{...STANCE,X:bx,R:-Math.PI*2},e:'in',on:()=>{f.pose.R=0}}])}
  else{f.base={...STANCE,X:bx};A(f,[{d:60,p:{Y:-5,th1:.9,sh1:-1.6,th2:.2,sh2:-1.3}},{d:230,p:{X:bx+4,Y:30,t:-.38,h:-.2,R:-.25,th1:1.25,sh1:-1.9,th2:.7,sh2:-1.7,ua1:-.4,fa1:1,ua2:-.6,fa2:.8},e:'out'},{d:200,p:{...STANCE,X:bx},e:'in'}])}}
-function fHurt(p,n,mel){const f=fOf(p);if(f.ko)return;{const c0=chestOf(f);if(n>=6){impactFrame(n>=9);camPunch(c0[0],c0[1],1.32,300);aSpeed('focus',320,'#fff',1,c0[0],c0[1])}else if(n>=3)camPunch(c0[0],c0[1],1.12,170)}f.sqv=(f.sqv||0)-2.2-Math.min(n,10)*.18;if(f.dodge){hitstop(60);f.flash=1;f.flashC='255,70,50';fLeap(f);return}hitstop(n>=8?130:80);f.flash=1;f.flashC='255,70,50';const c=chestOf(f);spark(c[0],c[1],'#fff4c0',16,n>=8?1.3:1);
+function fHurt(p,n,mel){const f=fOf(p);if(f.ko)return;if(!f.dodge){const c0=chestOf(f);if(n>=6){impactFrame(n>=9);camPunch(c0[0],c0[1],1.32,300);aSpeed('focus',320,'#fff',1,c0[0],c0[1])}else if(n>=3)camPunch(c0[0],c0[1],1.12,170)}f.sqv=(f.sqv||0)-2.2-Math.min(n,10)*.18;if(f.dodge){hitstop(60);f.flash=1;f.flashC='255,70,50';fLeap(f);return}hitstop(n>=8?130:80);f.flash=1;f.flashC='255,70,50';const c=chestOf(f);spark(c[0],c[1],'#fff4c0',16,n>=8?1.3:1);
  if(mel&&!RM)for(let i=0;i<10+n*3;i++){const sp=60+Math.random()*(180+n*14);PTS.push({x:c[0]+(Math.random()-.5)*10*US,y:c[1]+(Math.random()-.5)*16*US,vx:-f.dir*sp+(Math.random()-.5)*60,vy:-90-Math.random()*(160+n*10),g:950,l:1.6,ml:1.6,col:Math.random()<.3?'#8a0a10':'#d0141c',r:1.4+Math.random()*2.6,blood:1})}
  if(f.guard=='field'){const R=rig(f);shards(R.hip[0]+56*US*f.dir,R.hip[1]-20*US,'#9fe6ff',22);ring(R.hip[0]+56*US*f.dir,R.hip[1]-20*US,'#8ff4ff',70,400,5);S.ice&&S.ice()}
  if(f.guard=='bubble'||f.guard=='field'){f.guard=null;f.glow=0}
@@ -1009,8 +1014,8 @@ function fDeath(p,n,mel){const f=fOf(p);if(f.dead)return;{const c0=chestOf(f);im
  else{f.vis={};f.ashT=1;A(f,[{d:160,p:{...PO.hurt}},{d:480,p:{...PO.kneel,X:bx-6}},{d:800,alpha:0,go:()=>{const iv=setInterval(()=>{const R=rig(f);for(let i=0;i<7;i++)PTS.push({x:R.hip[0]+(Math.random()-.5)*50*US,y:R.hip[1]+10*US-Math.random()*90*US,vx:-f.dir*(20+Math.random()*90),vy:-30-Math.random()*60,l:1.7,ml:1.7,col:'70,64,72',r:3+Math.random()*3,g:-10,smoke:1})},45);setTimeout(()=>clearInterval(iv),800)}}])}}
 function fKO(p){if(fOf(p).dead)return;const f=fOf(p);f.ko=true;f.guard=null;f.glow=0;f.aura=null;hitstop(260);A(f,[{d:120,p:{...PO.hurt,X:-30}},{d:520,p:{...PO.ko},e:'out'}])}
 function fWin(p){const f=fOf(p);f.win=true;A(f,[{d:400,p:{...PO.win},e:'out'}])}
-function fReset(){window.newArena&&newArena();LOOK=[randLook(),randLook()];nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1;f.q=null;f.props=[null,null];f.guard=null;f.dodge=null;f.dead=0;f.ashT=0;f.ssj=0;f.fore=0;f.glow=0;f.aura=null;f.vis={};f.ko=false;f.win=false;f.alpha=f.alphaT=1;f.trail=[]}PJ.length=PTS.length=RINGS.length=BEAMS.length=WAVES.length=SPL.length=SPK.length=0}
-function fRoundEnd(){for(const f of FT){f.ssj=0;if(f.ko)continue;f.guard=null;f.dodge=null;f.glow=0;f.aura=null;f.props=[null,null];f.base=stanceOf(f);A(f,[{d:520,p:stanceOf(f),e:'sine'}])}}
+function fReset(){window.newArena&&newArena();LOOK=[randLook(),randLook()];nameFighters();for(const f of FT){f.dir=f.i?-1:1;f.flipped=false;f.tsx=1;f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1;f.q=null;f.props=[null,null];f.guard=null;f.dodge=null;f.dead=0;f.ashT=0;f.ssj=0;f.fore=0;f.glow=0;f.aura=null;f.vis={};f.ko=false;f.win=false;f.alpha=f.alphaT=1;f.trail=[]}PJ.length=PTS.length=RINGS.length=BEAMS.length=WAVES.length=SPL.length=SPK.length=0}
+function fRoundEnd(){for(const f of FT){f.ssj=0;if(f.flipped&&!f.dead)turnF(f);if(f.ko)continue;f.guard=null;f.dodge=null;f.glow=0;f.aura=null;f.props=[null,null];f.base=stanceOf(f);A(f,[{d:520,p:stanceOf(f),e:'sine'}])}}
 function FIG(p){return{getBoundingClientRect(){const f=fOf(p),R=rig(f),cr=fcv.getBoundingClientRect(),top=Math.min(R.hd[1],R.h1[1])-18*US,bot=GY,cx=R.hip[0];return{left:cr.left+cx-42*US,right:cr.left+cx+42*US,top:cr.top+top,bottom:cr.top+bot,width:84*US,height:bot-top}}}}
 
 // ---- status visuals that persist on a fighter ----
@@ -1290,10 +1295,41 @@ async function resolve(hc,ec){const pc=[[H,hc],[E,ec]];
    else t=['heal','pow','deb','def'][rnd(4)];o.nxt.must=t;await stamp(o,'charmed');await say(`${nm(p)} <em>Charm</em>: ${nm(o)} must play ${T[t][0]} next turn (or pass).`)}}
 }
 
+// ---- card steal / burn animations ----
+function rectC(id){const e=$(id);if(!e)return{x:innerWidth/2,y:innerHeight/2};const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function cardFx(c,from,to,mode){if(RM)return Promise.resolve();return new Promise(async res=>{
+ const W=Math.min(150,innerWidth*.36),H=W*1.5,lay=document.createElement('div');lay.style.cssText='position:fixed;inset:0;z-index:60;pointer-events:none;perspective:900px';document.body.appendChild(lay);
+ const cv=document.createElement('canvas'),dp=Math.min(2,devicePixelRatio||1);cv.width=W*dp;cv.height=H*dp;cv.style.cssText=`position:absolute;left:0;top:0;width:${W}px;height:${H}px;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.6);backface-visibility:hidden`;
+ const wrap=document.createElement('div');wrap.style.cssText=`position:absolute;left:${-W/2}px;top:${-H/2}px;width:${W}px;height:${H}px;transform-style:preserve-3d;will-change:transform`;wrap.appendChild(cv);
+ const back=document.createElement('div');back.style.cssText=`position:absolute;inset:0;border-radius:8px;background:url(cards/back.jpg) center/cover;transform:rotateY(180deg);backface-visibility:hidden`;wrap.appendChild(back);lay.appendChild(wrap);
+ const img=new Image();img.src=`cards/${c.id}.jpg`;await new Promise(r=>{img.onload=r;img.onerror=r;setTimeout(r,800)});
+ const x=cv.getContext('2d');x.drawImage(img,0,0,cv.width,cv.height);
+ const cx=innerWidth/2,cy=innerHeight*.36,A=from,mv=(px,py,s,ry,rz)=>`translate(${px}px,${py}px) scale(${s}) rotateY(${ry}deg) rotateZ(${rz||0}deg)`;
+ await wrap.animate([{transform:mv(A.x,A.y,.35,180,-8)},{transform:mv(cx,cy,1,180,0),offset:.55},{transform:mv(cx,cy,1,0,0)}],{duration:620,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'}).finished;
+ S.flutter&&S.flutter();await sleep(380);
+ if(mode=='curse'){S.fire&&S.fire();const w=cv.width,h=cv.height,gw=48,gh=72,N=new Float32Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){N[j*gw+i]=(1-j/gh)*.55+Math.random()*.45}
+  for(let k=0;k<2;k++){const M=N.slice();for(let j=1;j<gh-1;j++)for(let i=1;i<gw-1;i++)N[j*gw+i]=(M[j*gw+i]*2+M[j*gw+i-1]+M[j*gw+i+1]+M[(j-1)*gw+i]+M[(j+1)*gw+i])/6}
+  const t0=performance.now(),dur=1500,emb=[],mw=gw*3,mh=gh*3,mk=()=>{const k=document.createElement('canvas');k.width=mw;k.height=mh;return k},mc=mk(),ecv=mk(),ccv=mk(),mx=mc.getContext('2d'),ex=ecv.getContext('2d'),chx=ccv.getContext('2d'),mI=mx.createImageData(mw,mh),eI=ex.createImageData(mw,mh),cI=chx.createImageData(mw,mh);
+  const bp=document.createElement('canvas');bp.width=w;bp.height=h;bp.style.cssText=cv.style.cssText+';box-shadow:none';wrap.appendChild(bp);const bx=bp.getContext('2d');
+  await new Promise(done=>{const step=()=>{const r=Math.min(1,(performance.now()-t0)/dur),th=r*1.15-.08,md=mI.data,ed=eI.data,cd=cI.data;
+   for(let py=0;py<mh;py++){const gj=Math.min(gh-1,py/3|0);for(let px=0;px<mw;px++){const n=N[gj*gw+Math.min(gw-1,px/3|0)]+((px*7+py*13)%5)*.004,o=(py*mw+px)*4,e=n-th;
+     md[o+3]=e<0?0:255;ed[o]=255;ed[o+1]=e<.035&&e>=0?150+e/.035*90|0:0;ed[o+2]=40;ed[o+3]=e>=0&&e<.035?255:0;cd[o]=24;cd[o+1]=10;cd[o+2]=6;cd[o+3]=e>=.035&&e<.08?(1-(e-.035)/.045)*235|0:0}}
+   mx.putImageData(mI,0,0);ex.putImageData(eI,0,0);chx.putImageData(cI,0,0);
+   x.globalCompositeOperation='source-over';x.clearRect(0,0,w,h);x.drawImage(img,0,0,w,h);x.globalCompositeOperation='destination-in';x.drawImage(mc,0,0,w,h);x.globalCompositeOperation='source-atop';x.drawImage(ccv,0,0,w,h);x.globalCompositeOperation='source-over';x.drawImage(ecv,0,0,w,h);cv.style.boxShadow=r<.9?`0 0 ${20+r*30}px rgba(255,120,30,${.7*(1-r)})`:'none';
+   bx.clearRect(0,0,w,h);for(let q=0;q<6;q++){const gi=Math.random()*gw|0,gj=Math.random()*gh|0,n=N[gj*gw+gi];if(Math.abs(n-th)<.03)emb.push({x:gi*w/gw,y:gj*h/gh,vx:(Math.random()-.5)*2*dp,vy:-(1+Math.random()*2.5)*dp,l:1,sm:Math.random()<.35})}
+   for(const p of emb){p.x+=p.vx;p.y+=p.vy;p.l-=.02;bx.fillStyle=p.sm?`rgba(40,30,30,${p.l*.5})`:`rgba(255,${150+Math.random()*80|0},40,${p.l})`;bx.beginPath();bx.arc(p.x,p.y,(p.sm?5:2)*dp*(p.sm?2-p.l:1),0,7);bx.fill()}
+   for(let i=emb.length-1;i>=0;i--)if(emb[i].l<=0)emb.splice(i,1);
+   if(r<1||emb.length)requestAnimationFrame(step);else done()};step()})}
+ else{const T=to;S.whoosh();await sleep(60);
+  const trail=[];for(let k=0;k<3;k++){const g=wrap.cloneNode(true);g.style.opacity=.35-k*.1;g.style.filter='blur(2px)';lay.insertBefore(g,wrap);trail.push(g)}
+  const kf=[{transform:mv(cx,cy,1,0,0)},{transform:mv(cx+(T.x-cx)*.12,cy-30,1.05,0,-14),offset:.25},{transform:mv(T.x,T.y,.22,0,25)}];
+  trail.forEach((g,k)=>g.animate(kf,{duration:430,delay:30+k*30,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'}));
+  await wrap.animate(kf,{duration:430,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'}).finished;S.flutter&&S.flutter()}
+ lay.remove();res()})}
 async function steal(p,o,mode){if(dead())return;const cu=mode=='curse';if(!o.hand.length){await say(`${cu?'Curse':'Pickpocket'}: ${o===H?'your':"the Rival's"} hand is empty.`);return}
  let i;if(p===H)i=+await ask(cu?'Curse':'Pickpocket',cu?'Choose one of the Rival\'s hidden cards to destroy.':'Choose one of the Rival\'s hidden cards to steal.',`<div class="grid">${o.hand.map((c,j)=>`<button class="card" data-v="${j}" style="--c:var(--gold);background-image:url(cards/back.jpg)" aria-label="Hidden card ${j+1}"></button>`).join('')}</div>`,[]);
  else i=rnd(o.hand.length);
- if(!cu)await snatch(p);const c=o.hand.splice(i,1)[0];setSlot(o===H?'pSlot':'eSlot',c);
+ if(!cu)await snatch(p);const c=o.hand.splice(i,1)[0];render();await cardFx(c,rectC(o===H?'hand':'eSide'),rectC(p===H?'hand':'eSide'),cu?'curse':'steal');setSlot(o===H?'pSlot':'eSlot',c);
  if(cu){disc.push(c);render();stamp(o,'cursed',false);await say(p===H?`<em>Curse</em>: the Rival's <em>${c.name}</em> crumbles to ash.`:`<em>Curse</em>: your <em>${c.name}</em> crumbles to ash.`,1500)}
  else{p.hand.push(c);render();stamp(o,'robbed',false);await say(p===H?`<em>Pickpocket</em>: you steal <em>${c.name}</em>!`:`<em>Pickpocket</em>: the Rival steals your <em>${c.name}</em>!`,1500)}}
 async function attack(p,c){const o=foe(p);
@@ -1323,7 +1359,7 @@ $('rulesBtn').onclick=()=>modal('rules');
 $('logBtn').onclick=()=>modal('log');
 $('againBtn').onclick=()=>{au();modal('over',false);start()};
 LOOK=[randLook(),randLook()];nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}fsize();requestAnimationFrame(fFrame);
-window.__dbg={setRT:(w,v)=>RT.set(w?E:H,v),act:(w,id,n)=>perform(w?E:H,{id,t:D[id][1]},()=>hurt(w?H:E,n||9,D[id][1]=='mel')),look:(i,k)=>{LOOK[i]=dressLook(k=='wiz'||k=='adv'?baseLook(k):raceLook(k));FT[i].base=stanceOf(FT[i]);nameFighters()},kill:(w,n,mel)=>{const p=w?E:H;p.hp=0;hurt(p,n,mel)},get LOOK(){return LOOK},reset:()=>fReset(),duel:async(def,id)=>{await perform(E,{id:def});await perform(H,{id},()=>hurt(E,5,1))},get FT(){return FT},RM,get H(){return H},get E(){return E},perf:(w,id)=>perform(w?E:H,{id},()=>{}),hurt:(w,n)=>hurt(w?E:H,n,1),stamp:(w,k)=>stamp(w?E:H,k,false),dice:(s,v)=>dice(E||{},[{s,v}],'mel')};
+window.__dbg={steal:(w,m)=>steal(w?E:H,w?H:E,m),setRT:(w,v)=>RT.set(w?E:H,v),act:(w,id,n)=>perform(w?E:H,{id,t:D[id][1]},()=>hurt(w?H:E,n||9,D[id][1]=='mel')),look:(i,k)=>{LOOK[i]=dressLook(k=='wiz'||k=='adv'?baseLook(k):raceLook(k));FT[i].base=stanceOf(FT[i]);nameFighters()},kill:(w,n,mel)=>{const p=w?E:H;p.hp=0;hurt(p,n,mel)},get LOOK(){return LOOK},reset:()=>fReset(),duel:async(def,id)=>{await perform(E,{id:def});await perform(H,{id},()=>hurt(E,5,1))},get FT(){return FT},RM,get H(){return H},get E(){return E},perf:(w,id)=>perform(w?E:H,{id},()=>{}),hurt:(w,n)=>hurt(w?E:H,n,1),stamp:(w,k)=>stamp(w?E:H,k,false),dice:(s,v)=>dice(E||{},[{s,v}],'mel')};
 
 // ================= DUSK ARENA BACKDROP =================
 {const cv=$('bg'),g=cv.getContext('2d');let run=false,bw,bh,dp,st,hz,em=[],cl=[],fl=[],last=0,t=0;

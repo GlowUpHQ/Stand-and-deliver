@@ -1412,7 +1412,7 @@ function cardFx(c,from,to,mode){if(RM)return Promise.resolve();return new Promis
 async function steal(p,o,mode){if(dead())return;const cu=mode=='curse';if(!o.hand.length){await say(`${cu?'Curse':'Pickpocket'}: ${o===H?'your':"the Rival's"} hand is empty.`);return}
  let i;if(p===H)i=+await ask(cu?'Curse':'Pickpocket',cu?'Choose one of the Rival\'s hidden cards to destroy.':'Choose one of the Rival\'s hidden cards to steal.',`<div class="grid">${o.hand.map((c,j)=>`<button class="card" data-v="${j}" style="--c:var(--gold);background-image:url(cards/back.jpg)" aria-label="Hidden card ${j+1}"></button>`).join('')}</div>`,[]);
  else i=rnd(o.hand.length);
- if(!cu)await snatch(p);const c=o.hand.splice(i,1)[0];render();await cardFx(c,rectC(o===H?'hand':'eSide'),rectC(p===H?'hand':'eSide'),cu?'curse':'steal');setSlot(o===H?'pSlot':'eSlot',c);
+ if(!cu)await snatch(p);const c=o.hand.splice(i,1)[0];render();await cardFx(c,rectC(o===H?'hand':'eSide'),rectC(p===H?'hand':'eSide'),cu?'curse':'steal');if(!cu)setSlot(o===H?'pSlot':'eSlot',c);
  if(cu){disc.push(c);render();stamp(o,'cursed',false);await say(p===H?`<em>Curse</em>: the Rival's <em>${c.name}</em> crumbles to ash.`:`<em>Curse</em>: your <em>${c.name}</em> crumbles to ash.`,1500)}
  else{p.hand.push(c);render();stamp(o,'robbed',false);await say(p===H?`<em>Pickpocket</em>: you steal <em>${c.name}</em>!`:`<em>Pickpocket</em>: the Rival steals your <em>${c.name}</em>!`,1500)}}
 async function attack(p,c){const o=foe(p);

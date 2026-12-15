@@ -467,8 +467,8 @@ const fcv=$('fight'),fc=fcv.getContext('2d'),offc=[document.createElement('canva
 let FW=0,FH=0,FDP=1,GY=0,US=1,fLast=0,stopT=0,fTime=0,TS=1;
 const LN0={th:36,sh:38,tor:52,ua:29,fa:27};let BW=1;
 const STANCE={X:0,Y:0,R:0,t:.14,h:-.06,ua1:.42,fa1:1.95,ua2:.18,fa2:2.05,th1:.45,sh1:-.6,th2:-.38,sh2:-.32}
-const IDLES={ready:{t:.1,h:-.02,ua1:.38,fa1:1.55,ua2:.12,fa2:1.7,th1:.38,sh1:-.5,th2:-.32,sh2:-.28},relaxed:{t:.03,h:.04,ua1:.14,fa1:.38,ua2:-.06,fa2:.5,th1:.22,sh1:-.26,th2:-.2,sh2:-.12},hips:{t:.02,h:-.08,ua1:.16,fa1:.45,ua2:-.55,fa2:2.3,th1:.26,sh1:-.3,th2:-.26,sh2:-.12},caster:{t:.05,h:.02,ua1:.75,fa1:.85,ua2:.05,fa2:.6,th1:.26,sh1:-.32,th2:-.22,sh2:-.14}};
-const stanceOf=f=>({...STANCE,...(IDLES[(LOOK&&LOOK[f.i]&&LOOK[f.i].idle)||'ready']||{})});;
+const IDLES={lean:{t:-.05,h:.08,ua1:.06,fa1:.28,ua2:-.18,fa2:.4,th1:.34,sh1:-.12,th2:-.3,sh2:-.22},ready:{t:.1,h:-.02,ua1:.38,fa1:1.55,ua2:.12,fa2:1.7,th1:.38,sh1:-.5,th2:-.32,sh2:-.28},relaxed:{t:.03,h:.04,ua1:.14,fa1:.38,ua2:-.06,fa2:.5,th1:.22,sh1:-.26,th2:-.2,sh2:-.12},hips:{t:.02,h:-.08,ua1:.16,fa1:.45,ua2:-.55,fa2:2.3,th1:.26,sh1:-.3,th2:-.26,sh2:-.12},caster:{t:.05,h:.02,ua1:.75,fa1:.85,ua2:.05,fa2:.6,th1:.26,sh1:-.32,th2:-.22,sh2:-.14}};
+const stanceOf=f=>({...STANCE,...(IDLES[(LOOK&&LOOK[f.i]&&LOOK[f.i].idle)||'relaxed']||{})});;
 let LOOK=null;
 const mkFt=i=>({i,dir:i?-1:1,home:0,pose:{...STANCE},base:{...STANCE},q:null,props:[null,null],guard:null,glow:0,flash:0,flashC:'255,255,255',vis:{},trail:[],trailOn:0,trailC:'#fff',alpha:1,alphaT:1,ko:false,shake:0,aura:null,auraT:0,win:false});
 const FT=[mkFt(0),mkFt(1)],fOf=p=>FT[p===H?0:1];
@@ -617,7 +617,7 @@ function dressLook(L){const k=L.kind;
  L.hatS=pk(hatOK);L.horns=Math.random()<.6;const hc=pk(HATCOL);L.hatC=[hc,shadeH(hc,.68)];
  if(k=='wiz'&&L.hat&&L.hatS=='wizard')L.hatC=L.hat;
  if(!L.hair){const h=pk(['#2a2220','#6a3a22','#c8642a','#e8d080','#d8d8e8','#1a1a2a','#8a2a2a','#3a5aa8']);L.hair=[h,shadeH(h,.6)]}
- if(k!='wiz')L.outfit=pk(OUTFITS);L.noCape=k!='wiz'&&Math.random()<.35;L.beardS=k=='wiz'?pk(['long','long','short','none']):L.beardS;L.shS=pk(['heater','kite','tower','wood']);const sf=pk(['#8a2a2a','#2a4a8a','#2f6a3a','#5a3a7a','#4f5767','#1a1a22','#a8742a']);L.shF=[sf,shadeH(sf,.75)];L.shE=pk(['chevron','cross','star','split','band','none']);L.shEC=pk(['#e8c050','#e6e2da','#c8323e','#d8dce4']);L.idle=k=='wiz'?pk(['caster','relaxed','hips']):pk(['ready','relaxed','hips','ready']);return L}
+ if(k!='wiz')L.outfit=pk(OUTFITS);L.noCape=k!='wiz'&&Math.random()<.35;L.beardS=k=='wiz'?pk(['long','long','short','none']):L.beardS;L.shS=pk(['heater','kite','tower','wood']);const sf=pk(['#8a2a2a','#2a4a8a','#2f6a3a','#5a3a7a','#4f5767','#1a1a22','#a8742a']);L.shF=[sf,shadeH(sf,.75)];L.shE=pk(['chevron','cross','star','split','band','none']);L.shEC=pk(['#e8c050','#e6e2da','#c8323e','#d8dce4']);L.idle=k=='wiz'?pk(['caster','relaxed','hips','lean']):pk(['relaxed','hips','lean']);return L}
 function rageEye(c,f,L,x,y){const ec=L.eyeC||'#3a7ad8',gc=f.glowC||L.glow||ec;c.save();c.lineCap='round';c.lineJoin='round';
  const g=c.createLinearGradient(0,y-12,0,y+2);g.addColorStop(0,'rgba(10,0,20,.55)');g.addColorStop(1,'rgba(10,0,20,0)');c.fillStyle=g;c.beginPath();c.moveTo(-6,y-12);c.lineTo(15,y-10);c.lineTo(15,y+1);c.lineTo(-6,y+1);c.closePath();c.fill();
  c.fillStyle='#ffffff';c.beginPath();c.moveTo(x-3.4,y-1.2);c.lineTo(x+4.6,y-3.6);c.lineTo(x+4,y+2.6);c.quadraticCurveTo(x,y+3.8,x-3,y+2.4);c.closePath();c.fill();

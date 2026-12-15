@@ -21,5 +21,6 @@ Open `index.html` in a browser, or switch on GitHub Pages (Settings, then Pages,
 ## Roadmap
 
 - [x] Play against the computer
+- [x] Five races, six random arenas, animated spells and smooth cartoon motion
 - [ ] Online play against friends
 - [ ] App Store and Google Play release

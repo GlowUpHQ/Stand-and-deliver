@@ -169,13 +169,24 @@ body.imp2 #stage,body.imp2 #bg{filter:grayscale(1) contrast(7) brightness(1.3)}
 #log ol{text-align:left;max-height:55vh;overflow:auto;padding-left:22px;font-size:14px;color:#d8cfe8}
 #rules ul{text-align:left;font-size:14px;padding-left:20px;color:#d8cfe8}
 .soon{font-size:13px;font-style:italic;margin-top:12px;color:var(--dim)}
+.btn small{display:block;font:600 12px/1.25 Nunito,sans-serif;text-transform:none;letter-spacing:0;opacity:.88;margin-top:4px}
+.camp{max-height:94vh;overflow:auto}#campBtns{gap:9px}#campBtns .btn{font-size:21px;min-height:44px;padding:9px 14px 7px}#campT{margin:6px 0}#campP{line-height:1.5;font-size:15px}#campBtns .btn[disabled]{opacity:.38;filter:grayscale(.7)}
+.hb{background:rgba(0,0,0,.35);border:1px solid #5a4a7a;border-radius:8px;padding:8px 10px;margin:-8px -6px 12px;font:13px/1.3 Nunito,sans-serif;color:#e8e0f4}
+.hbTop{display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:15px}.hbTop b{color:var(--gold);text-align:left}
+.hbRow{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;margin-top:5px}.hbGear{font-size:12px;color:var(--dim);margin-top:4px}
+.sat{display:flex;gap:5px;justify-content:center;margin-top:6px}.sat i{width:30px;height:45px;border-radius:3px;background:center/cover;border:1px solid var(--gold)}
+.dim{color:var(--dim);font-size:13px}.card.mini{width:84px;height:126px;display:inline-block;border-radius:6px;background:center/cover;border:2px solid var(--c,var(--gold))}
+.d20{margin:8px 0 4px}.d20 span{display:inline-grid;place-items:center;width:84px;height:84px;font:400 46px Bangers,Impact,sans-serif;color:#fff;background:radial-gradient(#7a4ad0,#2a1650);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);box-shadow:0 0 30px #9a6bf0}
+.d20 span.crit{background:radial-gradient(#ffe08a,#c88a10);color:#3a1a00}.d20 span.fumble{background:radial-gradient(#ff6a5a,#7a0a0a)}.d20 span.land{animation:dpop .35s}.d20 small{display:block;margin-top:8px;font:700 14px Nunito,sans-serif;color:var(--gold)}
+@keyframes dpop{50%{transform:scale(1.25)}}
+.modal.peek{align-items:flex-end;background:rgba(6,4,12,.12);backdrop-filter:none}.modal.peek .box{max-height:52vh}
 </style>
 
 <div class="modal show" id="start"><div class="box">
  <div class="hero"></div>
  <h2>Stand and Deliver</h2>
  <p>Two wizards. One arena. Pick your card in secret, unleash it, then fling the dice. First to fall loses.</p>
- <div class="stack"><button class="btn" id="goBtn">Fight!</button><button class="btn ghost" id="rulesBtn">How to play</button></div>
+ <div class="stack"><button class="btn" id="stBtn">Story<small>A randomly generated quest</small></button><button class="btn" id="contBtn" style="display:none">Continue story</button><button class="btn" id="arcBtn">Arcade<small>How many fights can you survive?</small></button><button class="btn ghost" id="goBtn">Quick duel</button><button class="btn ghost" id="rulesBtn">How to play</button></div><div class="soon" id="bestTxt"></div>
  <div class="soon">A Hidden Wizard Games duel. Online battles against friends are coming next.</div>
 </div></div>
 
@@ -197,7 +208,8 @@ body.imp2 #stage,body.imp2 #bg{filter:grayscale(1) contrast(7) brightness(1.3)}
 
 <div class="modal" id="ask"><div class="box"><h2 id="askT"></h2><p id="askP"></p><div id="askBody"></div><div class="stack" id="askBtns"></div></div></div>
 <div class="modal" id="log"><div class="box"><h2>Battle log</h2><ol id="logList"></ol><button class="btn" data-close>Close</button></div></div>
-<div class="modal" id="over"><div class="box"><h2 id="overT"></h2><p id="overP"></p><div class="stack"><button class="btn" id="againBtn">Rematch!</button></div></div></div>
+<div class="modal" id="over"><div class="box"><h2 id="overT"></h2><p id="overP"></p><div class="stack"><button class="btn" id="againBtn">Rematch!</button><button class="btn ghost" id="menuBtn">Main menu</button></div></div></div>
+<div class="modal" id="camp"><div class="box camp" id="campBox"><div id="campHero"></div><h2 id="campT"></h2><div id="campArt"></div><p id="campP"></p><div class="stack" id="campBtns"></div></div></div>
 
 <script>
 {
@@ -1261,11 +1273,168 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[
 function build(){deck=[];for(const id in D){const k=D[id][4]||1;for(let i=0;i<k;i++)deck.push(card(id))}shuffle(deck);disc=[]}
 function take(){if(!deck.length){deck=shuffle(disc);disc=[]}return deck.pop()}
 function deckUI(){$('deckN').textContent=deck.length+' cards';$('deck').style.visibility=deck.length||disc.length?'visible':'hidden'}
-async function give(p,k,fast){for(let i=0;i<k;i++){const c=take();if(!c)return;if(p===H){await fly($('hand'),c,true)}else await fly($('eSide'),c,false);p.hand.push(c);render();deckUI();if(fast)await sleep(10)}}
-const mk=n=>({name:n,hp:20,hand:[],cur:{},nxt:{},bonus:[],x:{}});
+async function give(p,k,fast){for(let i=0;i<k;i++){const c=(p===E&&RUN&&RUN.foe&&Math.random()<.45)?card(RUN.foe.deck[rnd(RUN.foe.deck.length)]):take();if(!c)return;if(p===H){await fly($('hand'),c,true)}else await fly($('eSide'),c,false);p.hand.push(c);render();deckUI();if(fast)await sleep(10)}}
+// ================= ADVENTURE: ARCADE + STORY =================
+let RUN=null;
+const SKILLS=[['might','Might','💪'],['agility','Agility','🤸'],['wits','Wits','🧠'],['charm','Charm','🗣️']];
+const GEAR={
+ weapon:[{id:'iron_sword',n:'Iron Sword',d:'+1 melee damage',v:1,c:30},{id:'runed_blade',n:'Runed Blade',d:'+2 melee damage',v:2,c:70},{id:'dragon_axe',n:'Dragonbone Axe',d:'+3 melee damage',v:3,c:120}],
+ focus:[{id:'oak_staff',n:'Oak Staff',d:'+1 magic damage',v:1,c:30},{id:'arc_staff',n:'Archmage Staff',d:'+2 magic damage',v:2,c:70},{id:'star_orb',n:'Starfall Orb',d:'+3 magic damage',v:3,c:120}],
+ armour:[{id:'leather',n:'Leather Armour',d:'Take 1 less melee damage',v:1,c:35},{id:'chain',n:'Chainmail',d:'Take 2 less melee damage',v:2,c:80}],
+ ward:[{id:'ward_amulet',n:'Ward Amulet',d:'Take 1 less magic damage',v:1,c:35},{id:'runic_cloak',n:'Runic Cloak',d:'Take 2 less magic damage',v:2,c:80}],
+ vital:[{id:'heart_charm',n:'Heart Charm',d:'+2 max health',v:2,c:30},{id:'troll_blood',n:'Troll Blood Flask',d:'+4 max health',v:4,c:60}]};
+const SLOTN={weapon:'Weapon',focus:'Focus',armour:'Armour',ward:'Ward'};
+const MONSTERS=[
+ {n:'Goblin Cutthroat',k:'orc',skin:['#a8c050','#7a9030'],hair:'bald',hat:'bandana',deck:['surprise_attack','pickpocket','shadow_strike','slashing_attack'],tr:[]},
+ {n:'Skeleton Knight',k:'adv',skin:['#ece6d4','#bcb4a0'],hat:'helm',outfit:'armor',deck:['slashing_attack','block','crushing_blow','shield_defence'],tr:['hide']},
+ {n:'Bog Witch',k:'wiz',skin:['#9ab890','#6a8a62'],hat:'hood',deck:['curse','weaken','life_leech','frost_blast'],tr:['leech']},
+ {n:'Cave Troll',k:'orc',skin:['#8a9a9a','#5e6c6c'],hair:'bald',hat:'none',deck:['crushing_blow','power_strike','frenzy','warcry'],tr:['regen']},
+ {n:'Ashen Cultist',k:'wiz',skin:['#d8c8c0','#a89890'],hat:'hood',deck:['shadow_strike','mind_flare','curse','firebolt'],tr:[]},
+ {n:'Bandit Captain',k:'adv',hat:'bandana',outfit:'leather',deck:['slashing_attack','surprise_attack','pickpocket','parry'],tr:[]},
+ {n:'Frost Wraith',k:'elf',skin:['#cfe2f4','#9ab4d0'],hat:'hood',deck:['frost_blast','magic_missile','evasion','weaken'],tr:['hide']},
+ {n:'Dwarf Berserker',k:'dwarf',hat:'helm',outfit:'armor',deck:['frenzy','crushing_blow','brutal_cleave','warcry'],tr:['enrage']},
+ {n:'Fire Imp',k:'elf',skin:['#e86a4a','#b04a2a'],hair:'mohawk',hat:'none',deck:['firebolt','firebolt','surprise_attack','taunt'],tr:[]},
+ {n:'Grave Ghoul',k:'orc',skin:['#b8c8a8','#889878'],hair:'messy',hat:'none',deck:['life_leech','slashing_attack','terrify','frenzy'],tr:['leech']},
+ {n:'Mercenary Duelist',k:'adv',hat:'cap',deck:['twin_blades','parry','counterstrike','power_strike'],tr:[]},
+ {n:'Stone Golem',k:'dwarf',skin:['#9a9488','#6e6a60'],hair:'bald',hat:'none',deck:['crushing_blow','block','forcefield','brutal_cleave'],tr:['hide','regen']}];
+const TRAITS={hide:['Thick Hide','Takes 1 less melee damage'],regen:['Regenerates','Heals 1 at the end of each round'],enrage:['Enrage','+2 damage when below half health'],leech:['Leech','Heals 1 whenever it deals damage']};
+const ST={villains:[
+  {n:'Morgath the Hollow King',k:'wiz',skin:['#c8d0c0','#98a090'],hat:'wizard',deck:['shadow_strike','curse','life_leech','spirit_blast'],tr:['leech','enrage']},
+  {n:'Vexa, Witch of the Black Fen',k:'elf',skin:['#b8c8a0','#889870'],hat:'circlet',deck:['curse','weaken','frost_blast','mind_flare'],tr:['leech','regen']},
+  {n:'Grul Bonechewer',k:'orc',skin:['#6a8a4a','#4a6a2a'],hair:'mohawk',hat:'helm',deck:['brutal_cleave','reckless_charge','frenzy','warcry'],tr:['enrage','hide']},
+  {n:'The Crimson Archmage',k:'wiz',skin:['#f0d0b8','#c8a088'],hat:'wizard',deck:['firebolt','magic_missile','spirit_blast','forcefield'],tr:['regen','enrage']},
+  {n:'Lady Nyx of the Ashen Court',k:'adv',skin:['#e8dcf0','#b8a8c8'],hat:'circlet',outfit:'leather',deck:['assassinate','shadow_strike','pickpocket','evasion'],tr:['leech','hide']}],
+ relics:['the Sunstone','the Crown of Embers','the last Dragon Egg','the Book of Ending','the Moonblade','the Heart of the Mountain'],
+ dooms:['the sun will not rise again','the dead will walk the valley','the river will run black','every child will forget their name','the mountain will wake and burn','winter will never end'],
+ towns:['Thornbury','Millhaven','Brackwater','Oakfold','Duskmere','Highcombe'],
+ places:['the Whispering Woods','the Sunken Crypt','Ironpeak Pass','the Shattered Tower','the Ashen Marsh','the Frozen Reach','the Goblin Warrens','the Drowned Abbey'],
+ npcs:[['Old Bram','a one-eyed woodsman'],['Sister Wren','a travelling healer'],['Tobias Quill','a nervous scholar'],['Mags the Pedlar','a pedlar with a squeaky cart'],['Sir Aldric','a wounded knight'],['Fenna Two-Coins','a grinning smuggler'],['Hollin the Bard','a bard with a broken lute'],['Grandmother Yew','a hedge witch'],['Pip the Squire','an over-eager squire'],['Brother Osric','a monk sworn to silence (mostly)']],
+ twists:['the relic was never meant to be a weapon. It is a key, and the villain is trying to open something far worse',
+  'your mentor once served the villain, and fled before the end',
+  'the villain is dying, and the relic is the only thing keeping them alive',
+  'the town elders made a bargain with the villain years ago, and this is the price',
+  'there is a second relic, and the villain already has it']};
+const PUZZLES=[
+ {t:'The Rune Door',p:'A stone door covered in glowing runes bars the way. The runes shift when you look at them.',sk:'wits',dc:12,cards:['mag'],cardTxt:'Blast it with a Magic card',win:'The runes flare and the door grinds open. Behind it, a forgotten stash.',lose:'The runes flash and burn your hands.'},
+ {t:'The Collapsing Bridge',p:'A rope bridge sways over a gorge. Half the planks are gone.',sk:'agility',dc:11,cards:['disengage','evasion','parry'],cardTxt:'Use a nimble Defence card',win:'You skip across just as the ropes snap. Something glints on the far side.',lose:'A plank gives way. You claw your way up, bruised and battered.'},
+ {t:'The Fallen Boulder',p:'A huge boulder has rolled across the path. Something is trapped beneath it.',sk:'might',dc:13,cards:['mel'],cardTxt:'Smash it with a Melee card',win:'With a mighty heave the boulder rolls away, revealing a satchel of coin.',lose:'You strain until something pops in your back.'},
+ {t:'The Riddling Sphinx',p:'A stone sphinx opens one eye. "Answer my riddle, or be my lunch."',sk:'wits',dc:14,cards:['mind_flare','anticipate'],cardTxt:'Read its mind with a card',win:'The sphinx sighs, impressed, and lets you pass with a gift.',lose:'Wrong. The sphinx swats you with a stone paw.'},
+ {t:'The Suspicious Guard',p:'A guard blocks the gate. "Nobody gets through. Orders."',sk:'charm',dc:12,cards:['charm','taunt','terrify'],cardTxt:'Use a Debuff card on him',win:'The guard waves you through and even slips you something for the road.',lose:'The guard calls his friends. You get through, but not unscathed.'},
+ {t:'The Poisoned Well',p:'Villagers are falling sick from the well. Something dark lurks at the bottom.',sk:'wits',dc:12,cards:['heal'],cardTxt:'Pour in a Healing card',win:'The water clears. Grateful villagers press coins into your hands.',lose:'You breathe in the fumes and stagger back, coughing.'},
+ {t:'The Locked Chest',p:'An iron-bound chest sits in the corner, its lock rusted shut.',sk:'agility',dc:12,cards:['mel','pickpocket'],cardTxt:'Force it with a card',win:'Click! The lid creaks open.',lose:'A hidden needle jabs your finger. Poison!'},
+ {t:'The Spirit Toll',p:'A ghostly ferryman blocks the river crossing. "The dead demand a toll."',sk:'charm',dc:13,cards:['spirit_blast','curse','shadow_strike'],cardTxt:'Banish him with dark magic',win:'The ferryman bows and rows you across, leaving a gift on the bank.',lose:'The ferryman takes his toll in life force instead.'}];
+const r_=a=>a[rnd(a.length)];
+const heroName=()=>r_(['Ash','Bryn','Cass','Dain','Elra','Finn','Gwen','Hale','Isolde','Jory','Kael','Lira','Mott','Nyle','Orla','Perrin','Quinn','Rook','Sable','Tamsin','Ulric','Vale','Wren','Xan','Yara','Zeke'])+' '+r_(['Ashford','Blackthorn','Brightwater','Cinderfell','Duskbane','Emberly','Frostvale','Grimm','Holloway','Ironside','Kettleblack','Longstride','Mossbrook','Oakheart','Ravenscar','Stormcrow','Thistledown','Wildmere']);
+function newHero(){return{name:heroName(),look:randLook(),hp:20,max:20,gold:20,sk:{might:1,agility:1,wits:1,charm:1},gear:{},satchel:[],wins:0,spBought:0}}
+const hb=(h,s)=>h.gear[s]?h.gear[s].v:0;
+function heroStats(h){return{mel:hb(h,'weapon'),mag:hb(h,'focus'),dmel:hb(h,'armour'),dmag:hb(h,'ward')}}
+function runSave(){try{if(RUN&&RUN.mode=='story')localStorage.setItem('sad_story',JSON.stringify(RUN));else localStorage.removeItem('sad_story')}catch(e){}}
+function runLoad(){try{return JSON.parse(localStorage.getItem('sad_story')||'null')}catch(e){return null}}
+function runBest(){try{return +localStorage.getItem('sad_best')||0}catch(e){return 0}}
+function runSetBest(n){try{if(n>runBest())localStorage.setItem('sad_best',n)}catch(e){}}
+function makeFoe(m,tier,boss,title,hpSet){const L=dressLook(m.k=='wiz'||m.k=='adv'?baseLook(m.k):raceLook(m.k));L.kind=m.k;if(m.skin)L.skin=m.skin;if(m.hair)L.hairS=m.hair;if(m.hat)L.hatS=m.hat;if(m.outfit)L.outfit=m.outfit;if(m.k=='wiz'&&m.hat&&m.hat!='wizard')L.hatS=m.hat;
+ const hp=hpSet||(boss?Math.min(30,16+tier*2):Math.min(18,9+tier+rnd(3)));return{name:title||m.n,look:L,hp,deck:m.deck,tr:boss?[...new Set([...(m.tr||[]),r_(Object.keys(TRAITS))])]:(m.tr||[]),boss:!!boss,tier}}
+// ---------- UI ----------
+function heroBar(){const h=RUN.hero,s=heroStats(h);const gear=Object.keys(SLOTN).filter(k=>h.gear[k]).map(k=>h.gear[k].n).join(', ')||'No gear yet';
+ return `<div class="hb"><div class="hbTop"><b>${h.name}</b><span>❤️ ${h.hp}/${h.max}</span><span>🪙 ${h.gold}</span>${RUN.mode=='arcade'?`<span>🏆 ${h.wins}</span>`:''}</div>
+ <div class="hbRow">${SKILLS.map(([k,n,i])=>`<span title="${n}">${i} ${n} ${h.sk[k]}</span>`).join('')}</div>
+ <div class="hbRow"><span>⚔️ +${s.mel}</span><span>✨ +${s.mag}</span><span>🛡️ ${s.dmel}</span><span>🔮 ${s.dmag}</span></div>
+ <div class="hbGear">${gear}</div>${h.satchel.length?`<div class="sat">${h.satchel.map(id=>`<i style="background-image:url(cards/${id}.jpg)" title="${D[id][0]}"></i>`).join('')}</div>`:''}</div>`}
+function scene(title,text,choices,opt={}){return new Promise(res=>{$('campHero').innerHTML=RUN?heroBar():'';$('campT').textContent=title;$('campP').innerHTML=text;$('campArt').innerHTML=opt.art||'';
+ $('campBtns').innerHTML=choices.map((b,i)=>`<button class="btn${b.ghost?' ghost':''}" data-a="${i}"${b.dis?' disabled':''}>${b.t}${b.sub?`<small>${b.sub}</small>`:''}</button>`).join('');
+ $('camp').classList.toggle('peek',!!opt.peek);$('campBox').scrollTop=0;
+ $('campBtns').onclick=e=>{const a=e.target.closest('[data-a]');if(!a||a.disabled)return;au();S.flutter&&S.flutter();res(choices[+a.dataset.a].v)};modal('camp')})}
+async function d20(bonus,dc,label){const v=1+rnd(20),tot=v+bonus;$('campBtns').innerHTML='';$('campArt').innerHTML=`<div class="d20"><span id="d20n">?</span><small>${label}: d20 + ${bonus} vs ${dc}</small></div>`;S.dice&&S.dice();
+ for(let i=0;i<14;i++){$('d20n').textContent=1+rnd(20);await sleep(45+i*8)}$('d20n').textContent=v;$('d20n').classList.add(v==20?'crit':v==1?'fumble':'land');S.land&&S.land();await sleep(500);
+ $('campArt').querySelector('small').textContent=`${label}: ${v} + ${bonus} = ${tot} vs ${dc} — ${tot>=dc||v==20?'SUCCESS':'FAIL'}`;await sleep(900);return{v,tot,ok:(tot>=dc||v==20)&&v!=1}}
+function cardPick(ids){return `<div class="grid">${ids.map(id=>`<span class="card mini" style="--c:var(${T[D[id][1]][1]});background-image:url(cards/${id}.jpg)"></span>`).join('')}</div>`}
+async function giveCard(id,from){const h=RUN.hero;if(h.satchel.length<4){h.satchel.push(id);await scene('New card!',`${from?from+' hands you':'You find'} <b>${D[id][0]}</b>. It goes in your satchel: you'll start every fight holding it.`,[{t:'Nice',v:1}],{art:cardPick([id])});return}
+ const v=await scene('Satchel full',`You found <b>${D[id][0]}</b>, but your satchel holds only 4 cards. Swap one out?`,[...h.satchel.map((s,i)=>({t:'Drop '+D[s][0],v:i,ghost:true})),{t:'Keep my cards',v:-1}],{art:cardPick([id])});if(v>=0)h.satchel[v]=id}
+// ---------- fights ----------
+function fight(foe){RUN.foe=foe;runSave();return new Promise(res=>{RUN.fightRes=res;modal('camp',false);start()})}
+function foeTraitTxt(f){return f.tr.length?f.tr.map(t=>`<em>${TRAITS[t][0]}</em> (${TRAITS[t][1].toLowerCase()})`).join(', '):'no special abilities'}
+async function battle(foe,intro){const go=await scene(foe.boss?'Boss battle!':'Battle!',`${intro||''}<br><b>${foe.name}</b> · ❤️ ${foe.hp} · ${foeTraitTxt(foe)}<br><span class="dim">Their deck favours: ${foe.deck.map(i=>D[i][0]).join(', ')}.</span>`,[{t:'Fight!',v:1}].concat(!foe.boss&&RUN.mode=='story'?[{t:'Sneak past',sub:'Agility check, 13',v:2,ghost:true}]:[]));
+ if(go==2){const r=await d20(RUN.hero.sk.agility,13,'Agility');if(r.ok){await scene('Slipped away','You melt into the shadows and leave the brute scratching its head.',[{t:'Onward',v:1}]);return true}await scene('Spotted!','A twig snaps. It whirls around: you have to fight!',[{t:'Fight!',v:1}])}
+ const t=await fight(foe);const h=RUN.hero;h.hp=Math.max(0,H.hp);
+ if(t!='Victory'){return false}
+ const g=(foe.boss?40:12)+foe.tier*4+rnd(8)+h.sk.charm;h.gold+=g;h.wins++;const heal=Math.min(h.max-h.hp,3);h.hp+=heal;
+ let extra='';if(foe.boss||Math.random()<.25){const id=r_(foe.deck);extra=`<br>Among the spoils is a card: <b>${D[id][0]}</b>.`;RUN.loot=id}
+ await scene('Victory!',`${foe.name} is defeated.<br>You loot <b>${g} gold</b> and catch your breath (+${heal} ❤️).${extra}`,[{t:'Collect',v:1}]);
+ if(RUN.loot){const id=RUN.loot;RUN.loot=null;await giveCard(id)}runSave();return true}
+async function death(){const h=RUN.hero;if(RUN.mode=='arcade'){const b=runBest();runSetBest(h.wins);await scene('You have fallen',`${h.name} fought bravely and won <b>${h.wins}</b> battle${h.wins==1?'':'s'} before falling.${h.wins>b?'<br><b>New best!</b>':`<br>Best run: ${b} wins.`}`,[{t:'Main menu',v:1}])}
+ else{RUN.mode='dead';await scene('The End',`${h.name} falls in ${RUN.story.places[RUN.act]||'the dark'}. ${RUN.story.villain.n} will have ${RUN.story.relic}, and ${RUN.story.doom}.<br>Perhaps another hero will rise…`,[{t:'Main menu',v:1}])}
+ try{localStorage.removeItem('sad_story')}catch(e){}RUN=null;modal('camp',false);modal('start')}
+// ---------- shop / rest ----------
+async function shop(name){const h=RUN.hero;const disc=Math.min(.3,h.sk.charm*.05);const price=c=>Math.max(1,Math.round(c*(1-disc)));
+ const stock=[];for(const slot of ['weapon','focus','armour','ward']){const cur=hb(h,slot),next=GEAR[slot].find(g=>g.v>cur);if(next)stock.push({...next,slot})}
+ stock.push({...r_(GEAR.vital),slot:'vital'});const cardId=r_(Object.keys(D).filter(i=>!['spirit_blast','reckless_charge'].includes(i)));
+ while(1){const items=[...stock.filter(s=>!s.sold).map(s=>({t:`${s.n}`,sub:`${s.d} · ${price(s.c)}🪙`,v:s,dis:h.gold<price(s.c)})),
+   {t:'Skill point',sub:`+1 to any skill · ${price(25+h.spBought*10)}🪙`,v:'sp',dis:h.gold<price(25+h.spBought*10)},
+   {t:'Healing draught',sub:`Heal 8 · ${price(12)}🪙`,v:'pot',dis:h.gold<price(12)||h.hp>=h.max},
+   ...(RUN.shopCard!==false?[{t:'Mystery card: '+D[cardId][0],sub:`Adds to your satchel · ${price(22)}🪙`,v:'card',dis:h.gold<price(22)}]:[]),
+   {t:'Leave',v:'x',ghost:true}];
+  const v=await scene(name||'The Wandering Shop',`"Finest wares this side of the mountains!"${disc?` <span class="dim">(Your charm earns a ${Math.round(disc*100)}% discount.)</span>`:''}`,items);
+  if(v=='x')break;S.coin&&S.coin();
+  if(v=='sp'){const p=price(25+h.spBought*10);const k=await scene('Train a skill','Which skill?',SKILLS.map(([k,n,i])=>({t:`${i} ${n} (${h.sk[k]})`,v:k})).concat([{t:'Never mind',v:'x',ghost:true}]));if(k!='x'){h.gold-=p;h.sk[k]++;h.spBought++}}
+  else if(v=='pot'){h.gold-=price(12);h.hp=Math.min(h.max,h.hp+8)}
+  else if(v=='card'){h.gold-=price(22);RUN.shopCard=false;await giveCard(cardId)}
+  else{h.gold-=price(v.c);v.sold=1;if(v.slot=='vital'){h.max+=v.v;h.hp+=v.v}else h.gear[v.slot]={n:v.n,v:v.v}}
+  runSave()}RUN.shopCard=true}
+async function rest(){const h=RUN.hero,g=Math.ceil(h.max*.4),got=Math.min(g,h.max-h.hp);const v=await scene('Campfire','You find a sheltered hollow and light a small fire.',[{t:'Rest',sub:`Heal ${got}`,v:1},{t:'Train',sub:'Practise until dawn: +1 to a random skill',v:2,ghost:true}]);
+ if(v==1){h.hp+=got;await scene('Rested','You sleep soundly and wake refreshed.',[{t:'Onward',v:1}])}else{const k=r_(SKILLS);h.sk[k[0]]++;await scene('Trained',`Hours of practice pay off. ${k[2]} ${k[1]} +1.`,[{t:'Onward',v:1}])}}
+// ---------- events ----------
+async function puzzle(){const P=r_(PUZZLES),h=RUN.hero,sk=SKILLS.find(s=>s[0]==P.sk);
+ const fits=h.satchel.map((id,i)=>[id,i]).filter(([id])=>P.cards.includes(id)||P.cards.includes(D[id][1]));
+ const v=await scene(P.t,P.p,[{t:`${sk[2]} Try ${sk[1]}`,sub:`d20 + ${h.sk[P.sk]} vs ${P.dc}`,v:'roll'},...fits.map(([id,i])=>({t:'Use '+D[id][0],sub:P.cardTxt+' (uses the card up)',v:i})),{t:'Leave it',v:'x',ghost:true}]);
+ if(v=='x')return;let ok;if(v=='roll')ok=(await d20(h.sk[P.sk],P.dc,sk[1])).ok;else{h.satchel.splice(v,1);ok=true}
+ if(ok){const g=10+RUN.depth*3+rnd(10);h.gold+=g;let extra='';if(Math.random()<.35){const id=r_(Object.keys(D));RUN.loot=id;extra=` and a card: <b>${D[id][0]}</b>`}
+  await scene('Success!',`${P.win}<br>You gain <b>${g} gold</b>${extra}.`,[{t:'Onward',v:1}]);if(RUN.loot){const id=RUN.loot;RUN.loot=null;await giveCard(id)}}
+ else{const d=3+rnd(3);h.hp=Math.max(1,h.hp-d);await scene('Failure',`${P.lose}<br>You lose <b>${d}</b> ❤️.`,[{t:'Onward',v:1}])}}
+async function npc(beat){const [n,who]=r_(ST.npcs),h=RUN.hero,S0=RUN.story,kind=r_(['gift','lore','ask','gamble','gift']);
+ if(kind=='gift'){const id=r_(Object.keys(D));await scene(n,`You meet ${n}, ${who}.<br>"${r_(['Take this. You will need it more than I.','Found it on a dead adventurer. No offence.','The cards chose you. Or so my grandmother said.'])}"`,[{t:'Thank them',v:1}]);await giveCard(id,n)}
+ else if(kind=='lore'){const heal=Math.min(h.max-h.hp,4);h.hp+=heal;await scene(n,`You meet ${n}, ${who}, who shares a fire and a story.<br>"${r_([`They say ${S0.villain.n} was once a hero, like you.`,`${S0.relic} hums when danger is near. Listen for it.`,`The road to ${S0.places[Math.min(2,RUN.act+1)]} is cursed. Watch your back.`,`I saw the villain's servants heading for ${S0.places[RUN.act]}. Dozens of them.`])}"${heal?`<br>The warm meal restores ${heal} ❤️.`:''}`,[{t:'Onward',v:1}])}
+ else if(kind=='ask'){const v=await scene(n,`${n}, ${who}, blocks your path. "Please, my ${r_(['brother','cart','goat','apprentice'])} is stuck in a ravine! Help me?"`,[{t:'💪 Help (Might)',sub:'d20 vs 12',v:'might'},{t:'🗣️ Talk them into paying first (Charm)',sub:'d20 vs 14',v:'charm'},{t:'Walk on',v:'x',ghost:true}]);
+  if(v=='x')return;const r=await d20(h.sk[v],v=='might'?12:14,v=='might'?'Might':'Charm');if(r.ok){const g=v=='charm'?30:18;h.gold+=g;await scene('Grateful',`"Bless you!" ${n} pays you <b>${g} gold</b>.`,[{t:'Onward',v:1}])}else{h.hp=Math.max(1,h.hp-2);await scene('Ouch','It goes badly. You lose 2 ❤️ and get no reward.',[{t:'Onward',v:1}])}}
+ else{const v=await scene(n,`${n}, ${who}, rattles a cup of dice. "Ten gold says you can't beat an 11."`,[{t:'Bet 10 gold',v:1,dis:h.gold<10},{t:'No thanks',v:0,ghost:true}]);if(!v)return;h.gold-=10;const r=await d20(0,11,'Luck');if(r.ok){h.gold+=25;await scene('Winner!','You scoop up 25 gold.',[{t:'Onward',v:1}])}else await scene('Unlucky',`${n} pockets your coin with a wink.`,[{t:'Onward',v:1}])}}
+// ---------- arcade ----------
+async function arcade(){RUN={mode:'arcade',hero:newHero(),depth:0};await createHero();
+ while(RUN){RUN.depth++;const n=RUN.depth,boss=n%5==0,m=boss?r_(ST.villains):r_(MONSTERS);
+  const foe=makeFoe(m,Math.min(10,Math.floor(n/2)),boss,boss?m.n:null,boss?Math.min(30,16+n):0);if(!await battle(foe,`Arena fight ${n}${boss?': a champion enters!':''}`))return death();
+  while(1){const v=await scene('Between fights',`${RUN.hero.wins} win${RUN.hero.wins==1?'':'s'} so far. The crowd roars for more.`,[{t:'Next fight',v:'f'},{t:'Visit the shop',v:'s',ghost:true},{t:'Rest',sub:'Heal 6 for 10 gold',v:'r',ghost:true,dis:RUN.hero.gold<10||RUN.hero.hp>=RUN.hero.max}]);
+   if(v=='f')break;if(v=='s')await shop('Arena Armoury');if(v=='r'){RUN.hero.gold-=10;RUN.hero.hp=Math.min(RUN.hero.max,RUN.hero.hp+6)}}}}
+async function createHero(){const h=RUN.hero;while(1){LOOK[0]=h.look;nameFighters();const L=h.look;
+  const v=await scene('Your hero',`<b>${h.name}</b>, ${({wiz:'wizard',adv:'adventurer',dwarf:'dwarf',elf:'elf',orc:'orc'})[L.kind]}.<br><span class="dim">That's them on the left of the arena.</span>`,[{t:'Choose this hero',v:1},{t:'Reroll look',v:2,ghost:true},{t:'New name',v:3,ghost:true}],{peek:1});
+  if(v==1)break;if(v==2){h.look=randLook();for(const f of FT){f.base=stanceOf(f)}}if(v==3)h.name=heroName()}}
+// ---------- story ----------
+function genStory(){const places=shuffle([...ST.places]).slice(0,3),villain=r_(ST.villains);const lts=shuffle([...MONSTERS]).slice(0,2);
+ return{villain,relic:r_(ST.relics),doom:r_(ST.dooms),town:r_(ST.towns),places,lts,twist:r_(ST.twists),mentor:r_(ST.npcs)}}
+const NODE={battle:['⚔️ Battle','A fight, and the spoils'],npc:['❓ Stranger','Someone waits by the road'],puzzle:['🧩 Puzzle','A challenge of skill'],shop:['🛒 Merchant','Gear, skills and cards'],rest:['🔥 Campfire','Heal or train']};
+async function story(resume){if(!resume){RUN={mode:'story',hero:newHero(),depth:0,act:0,step:0,story:genStory()};await createHero();const S0=RUN.story,[mn,mw]=S0.mentor;
+  await scene('A Hero Is Needed',`In the town of <b>${S0.town}</b>, ${S0.relic} has been stolen by <b>${S0.villain.n}</b>.<br><br>${mn}, ${mw}, finds you at the inn. "If the villain completes the ritual, ${S0.doom}. The trail leads through ${S0.places[0]}, ${S0.places[1]} and ${S0.places[2]}. Please. There is no one else."`,[{t:'Take up the quest',v:1}]);runSave()}
+ const S0=RUN.story;
+ while(RUN&&RUN.mode=='story'){const act=RUN.act;
+  if(RUN.step==0){await scene(`Chapter ${act+1}: ${cap(S0.places[act])}`,[`You reach ${S0.places[act]}. The air is thick with menace.`,`${S0.places[act]} looms ahead. ${S0.villain.n}'s banners fly from the trees.`,`The final stretch: ${S0.places[act]}. You can feel ${S0.relic} pulling at you.`][act],[{t:'Press on',v:1}])}
+  while(RUN.step<4){RUN.depth++;const pool=['battle','battle','npc','puzzle','shop','rest'],opts=[];while(opts.length<(RUN.step==3?2:3)){const o=r_(pool);if(!opts.includes(o))opts.push(o)}
+   const v=await scene(`${cap(S0.places[act])}`,`The path splits. Where do you go? <span class="dim">(${RUN.step+1}/4 before the chapter's end)</span>`,opts.map(o=>({t:NODE[o][0],sub:NODE[o][1],v:o})));
+   if(v=='battle'){const foe=makeFoe(r_(MONSTERS),act*2+RUN.step,false);if(!await battle(foe,r_([`A ${foe.name} leaps from the shadows!`,`You stumble onto a ${foe.name}'s camp.`,`A ${foe.name} demands a toll in blood.`])))return death()}
+   if(v=='npc')await npc();if(v=='puzzle')await puzzle();if(v=='shop')await shop();if(v=='rest')await rest();RUN.step++;runSave()}
+  // chapter boss
+  const last=act==2,bm=last?S0.villain:S0.lts[act],bn=last?S0.villain.n:`${S0.lts[act].n}, ${['Herald','Warden'][act]} of ${S0.villain.n.split(/[ ,]/)[0]}`;
+  const boss=makeFoe(bm,2+act*3,true,bn,[16,20,26][act]);
+  if(!await battle(boss,last?`At the heart of ${S0.places[act]}, ${S0.villain.n} raises ${S0.relic}. "You're too late, little hero."`:`${bn} steps out to stop you. "The master said you'd come."`))return death();
+  if(last){runSetBest(0);await scene('Victory!',`${S0.villain.n} falls. ${cap(S0.relic)} is yours again, and ${S0.town} is saved.<br><br>The bards will sing of <b>${RUN.hero.name}</b> for a hundred years (badly, but loudly).<br><br>Gold earned: ${RUN.hero.gold} · Battles won: ${RUN.hero.wins}`,[{t:'Main menu',v:1}]);try{localStorage.removeItem('sad_story')}catch(e){}RUN=null;modal('camp',false);modal('start');return}
+  const [mn]=S0.mentor;await scene('A Revelation',act==0?`As ${bn} falls, they laugh. "You think ${S0.relic} is the prize? Fool."<br><br>${mn} goes pale. "There's something I didn't tell you… ${S0.twist}."`:`${bn} crumbles. In their pack you find a map marked with ${S0.places[2]}.<br><br>${mn}: "This is it. ${S0.villain.n} is there. Whatever happens, ${S0.town} is counting on you."`,[{t:'Onward',v:1}]);
+  RUN.hero.hp=Math.min(RUN.hero.max,RUN.hero.hp+6);RUN.act++;RUN.step=0;runSave()}}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+const mk=n=>({name:n,hp:20,max:20,hand:[],cur:{},nxt:{},bonus:[],x:{}});
 async function start(){fReset();build();H=mk('You');E=mk('Rival');turn=0;$('logList').innerHTML='';clearDice();
- for(const s of ['eSlot','pSlot'])setSlot(s,null);render();deckUI();$('say').innerHTML='The cards are dealt…';
- for(let i=0;i<5;i++){await give(H,1,1);await give(E,1,1)}loop()}
+ const F=RUN&&RUN.foe;if(F){H.hp=RUN.hero.hp;H.max=RUN.hero.max;E.hp=E.max=F.hp;E.title=F.name.split(',')[0];LOOK[0]=RUN.hero.look;LOOK[1]=F.look;nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}}
+ const nl=(id,t)=>{const e=document.querySelector(id+' .nm');if(e&&e.firstChild)e.firstChild.textContent=t+' '};nl('#pSide',F?RUN.hero.name.split(' ')[0]:'You');nl('#eSide',F?E.title:'Rival');
+ for(const s of ['eSlot','pSlot'])setSlot(s,null);render();deckUI();$('say').innerHTML=F?`<em>${F.name}</em> attacks!`:'The cards are dealt…';
+ for(let i=0;i<5;i++){await give(H,1,1);await give(E,1,1)}
+ if(F)for(const id of RUN.hero.satchel){const c=card(id);await fly($('hand'),c,true);H.hand.push(c);render()}
+ loop()}
 
 function why(p,c){const u=p.cur,a=atk(c);
  if(u.noAtk&&a)return'Terrified: you cannot attack this turn';
@@ -1282,12 +1451,14 @@ function roll(p,n,s,kind){const u=p.cur;const sides=u.weak?4:s;let k=n;if((kind=
  return{tot,r,d,txt:parts.join(' ')+' = '+tot}}
 function deal(s,d,amt,o={}){if(amt<=0)return{dmg:0,note:''};
  if(s.cur.noDmg)return{dmg:0,note:'but cannot inflict damage'};
+ if(RUN&&RUN.foe){const hs=heroStats(RUN.hero),tr=RUN.foe.tr;if(s===H)amt+=o.mel?hs.mel:o.mag?hs.mag:0;if(s===E&&tr.includes('enrage')&&E.hp<=E.max/2)amt+=2;
+  if(d===H)amt=Math.max(0,amt-(o.mel?hs.dmel:o.mag?hs.dmag:0));if(d===E&&o.mel&&tr.includes('hide'))amt=Math.max(0,amt-1);if(amt<=0){clang(d);return{dmg:0,note:'but armour soaks it all'}}}
  if(d.x.negate){clang(d);return{dmg:0,note:'but Evasion negates it'}}
  if(o.mag&&d.x.absorb){clang(d);return{dmg:0,note:'but Absorb soaks the magic'}}
  let note='';if(!o.unblock&&d.x.pool>0){const b=Math.min(d.x.pool,amt);d.x.pool-=b;amt-=b;note=`(${b} blocked)`;clang(d)}
  else if(o.unblock&&d.x.pool>0)note='(unblockable)';
- d.hp=Math.max(0,d.hp-amt);if(amt){pop(d,'-'+amt,'#ff4a3a');hurt(d,amt,o.mel)}render();return{dmg:amt,note}}
-function heal(p,v){const g=Math.min(20-p.hp,v);p.hp+=g;if(g)pop(p,'+'+g,'#7dff9a');render();return g}
+ d.hp=Math.max(0,d.hp-amt);if(amt){pop(d,'-'+amt,'#ff4a3a');hurt(d,amt,o.mel)}render();if(amt&&s===E&&RUN&&RUN.foe&&RUN.foe.tr.includes('leech')&&E.hp>0)setTimeout(()=>{if(E.hp>0)heal(E,1)},500);return{dmg:amt,note}}
+function heal(p,v){const g=Math.min((p.max||20)-p.hp,v);p.hp+=g;if(g)pop(p,'+'+g,'#7dff9a');render();return g}
 
 function setSlot(id,c,face=true,ghost=false){const s=$(id);s.className='slot'+(c?' full':'')+(ghost?' ghost':'');
  s.style.backgroundImage=c?(face?img(c):'url(cards/back.jpg)'):'';s.style.setProperty('--c',c&&face?`var(${T[c.t][1]})`:'var(--gold)')}
@@ -1300,7 +1471,7 @@ function chips(p){const out=[],u=p.cur,n=p.nxt;
  for(const b of p.bonus)out.push(`<span class="chip">+d${b.s} next roll${b.noMel?' (not melee)':''}</span>`);
  return out.join('')}
 function render(){if(!H)return;for(const [p,k] of [[H,'p'],[E,'e']]){$(k+'Hp').textContent=p.hp;
-  const b=$(k+'Bar');b.style.width=(p.hp/20*100)+'%';b.className=p.hp<10?'lo':'';$(k+'Lag').style.width=(p.hp/20*100)+'%';$(k+'Chips').innerHTML=chips(p)}
+  const mx=p.max||20,b=$(k+'Bar');b.style.width=(p.hp/mx*100)+'%';b.className=p.hp<mx/2?'lo':'';$(k+'Lag').style.width=(p.hp/mx*100)+'%';$(k+'Chips').innerHTML=chips(p)}
  $('eBacks').innerHTML=E.hand.map(()=>'<span></span>').join('');
  const ok=legal(H);
  $('hand').innerHTML=H.hand.map((c,i)=>`<button class="card${i==sel?' sel':''}${ok.includes(i)?'':' no'}" data-i="${i}" style="--c:var(${T[c.t][1]});background-image:${img(c)}" aria-label="${c.name}"></button>`).join('');
@@ -1348,12 +1519,12 @@ async function playCard(i){if(!pick)return;const r=pick;pick=null;const c=H.hand
   if(v!='n'){H.x.ass=H.hand.splice(+v,1)[0];disc.push(H.x.ass)}}
  render();r(c)}
 
-async function loop(){while(H.hp>0&&E.hp>0){turn++;await round();if(turn>300)break}
+async function loop(){while(H.hp>0&&E.hp>0){turn++;await round();if(RUN&&RUN.foe&&RUN.foe.tr.includes('regen')&&E.hp>0&&H.hp>0&&E.hp<E.max){heal(E,1);await say(`<em>${E.title}</em> regenerates 1 health.`,700)}if(turn>300)break}
  const t=H.hp<=0&&E.hp<=0?'Both Fall':H.hp<=0?'Defeat':E.hp<=0?'Victory':'Stalemate';
  $('overT').textContent=t;$('overP').textContent=t=='Victory'?`The Rival yields after ${turn} rounds. Glory is yours.`:t=='Defeat'?'The Rival stood and delivered. Will you rise again?':'Nobody walks away from this one.';
  if(t=='Victory'){S.win();for(let i=0;i<4;i++)setTimeout(()=>{parts(slotOf(H),'#ffd76a',30,'burst');parts(slotOf(H),'#e8a030',20,'rise')},i*250)}else S.lose();
  if(H.hp<=0)fKO(H);if(E.hp<=0)fKO(E);if(t=='Victory')setTimeout(()=>fWin(H),800);if(t=='Defeat')setTimeout(()=>fWin(E),800);
- if(FT.some(f=>f.dead))await sleep(2300);else await callout(t,'#ff4a2a',1600);await sleep(500);modal('over')}
+ if(FT.some(f=>f.dead))await sleep(2300);else await callout(t,'#ff4a2a',1600);await sleep(500);if(RUN&&RUN.fightRes){const r=RUN.fightRes;RUN.fightRes=null;r(t);return}modal('over')}
 
 async function round(){
  for(const p of P()){p.cur=p.nxt;p.nxt={};p.x={pool:0}}
@@ -1379,7 +1550,7 @@ for(const f of FT)for(const k in f.vis)if(f.vis[k]<turn)delete f.vis[k];
  render()}
 
 const dead=()=>H.hp<=0||E.hp<=0;
-const nm=p=>p===H?'You':'Rival';
+const nm=p=>p===H?'You':(E&&E.title)||'Rival';
 let PRE=null,RT=new Map();
 async function ordT(pc,test){const both=pc.filter(([p,c])=>c&&test(c));if(both.length<2||!RT.has(H)||!RT.has(E))return both;const a=RT.get(H),b=RT.get(E);if(a==b)return both;const f=a>b?both:both.slice().reverse();await say(`${nm(f[0][0])} rolled higher (${Math.max(a,b)} vs ${Math.min(a,b)}) and ${f[0][0]===H?'strike':'strikes'} first!`,900);return f}
 function takePre(p){const r=PRE&&PRE.get(p);if(r)PRE.delete(p);return r}
@@ -1491,12 +1662,18 @@ $('autoBtn').onclick=()=>{auto=!auto;save();tools()};
 $('musBtn').onclick=()=>{mOn=!mOn;au();save();tools();if(musBus)musBus.gain.setTargetAtTime(mOn?.22:0,ac.currentTime,.3);if(mOn)musicStart();else setTimeout(()=>{if(!mOn)musicStop()},900)};
 tools();
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('show'));
-$('goBtn').onclick=()=>{au();musicStart();modal('start',false);start()};
+$('goBtn').onclick=()=>{au();musicStart();RUN=null;modal('start',false);start()};
+$('arcBtn').onclick=()=>{au();musicStart();modal('start',false);arcade()};
+$('stBtn').onclick=()=>{au();musicStart();modal('start',false);story()};
+$('contBtn').onclick=()=>{const sv=runLoad();if(!sv)return;au();musicStart();RUN=sv;modal('start',false);story(true)};
+$('menuBtn').onclick=()=>{modal('over',false);RUN=null;refreshMenu();modal('start')};
+function refreshMenu(){const sv=runLoad();$('contBtn').style.display=sv?'':'none';if(sv)$('contBtn').innerHTML=`Continue story<small>${sv.hero.name}, chapter ${sv.act+1}</small>`;const b=runBest();$('bestTxt').textContent=b?`Arcade best: ${b} wins`:'A Hidden Wizard Games duel.'}
+refreshMenu();
 $('rulesBtn').onclick=()=>modal('rules');
 $('logBtn').onclick=()=>modal('log');
 $('againBtn').onclick=()=>{au();modal('over',false);start()};
 LOOK=[randLook(),randLook()];nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}fsize();requestAnimationFrame(fFrame);
-window.__dbg={steal:(w,m)=>steal(w?E:H,w?H:E,m),setRT:(w,v)=>RT.set(w?E:H,v),act:(w,id,n)=>perform(w?E:H,{id,t:D[id][1]},()=>hurt(w?H:E,n||9,D[id][1]=='mel')),look:(i,k)=>{LOOK[i]=dressLook(k=='wiz'||k=='adv'?baseLook(k):raceLook(k));FT[i].base=stanceOf(FT[i]);nameFighters()},kill:(w,n,mel)=>{const p=w?E:H;p.hp=0;hurt(p,n,mel)},get LOOK(){return LOOK},reset:()=>fReset(),duel:async(def,id)=>{await perform(E,{id:def});await perform(H,{id},()=>hurt(E,5,1))},get FT(){return FT},RM,get H(){return H},get E(){return E},perf:(w,id)=>perform(w?E:H,{id},()=>{}),hurt:(w,n)=>hurt(w?E:H,n,1),stamp:(w,k)=>stamp(w?E:H,k,false),dice:(s,v)=>dice(E||{},[{s,v}],'mel')};
+window.__dbg={ev:n=>({shop,puzzle,npc,rest})[n](),run:()=>RUN,steal:(w,m)=>steal(w?E:H,w?H:E,m),setRT:(w,v)=>RT.set(w?E:H,v),act:(w,id,n)=>perform(w?E:H,{id,t:D[id][1]},()=>hurt(w?H:E,n||9,D[id][1]=='mel')),look:(i,k)=>{LOOK[i]=dressLook(k=='wiz'||k=='adv'?baseLook(k):raceLook(k));FT[i].base=stanceOf(FT[i]);nameFighters()},kill:(w,n,mel)=>{const p=w?E:H;p.hp=0;hurt(p,n,mel)},get LOOK(){return LOOK},reset:()=>fReset(),duel:async(def,id)=>{await perform(E,{id:def});await perform(H,{id},()=>hurt(E,5,1))},get FT(){return FT},RM,get H(){return H},get E(){return E},perf:(w,id)=>perform(w?E:H,{id},()=>{}),hurt:(w,n)=>hurt(w?E:H,n,1),stamp:(w,k)=>stamp(w?E:H,k,false),dice:(s,v)=>dice(E||{},[{s,v}],'mel')};
 
 // ================= DUSK ARENA BACKDROP =================
 {const cv=$('bg'),g=cv.getContext('2d');let run=false,bw,bh,dp,st,hz,em=[],cl=[],fl=[],last=0,t=0;

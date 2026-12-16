@@ -819,9 +819,10 @@ const KIT={base:{healing_potion:3,greater_healing_potion:1,energy_potion:2,evasi
  noward:{},ward_amulet:{absorb:2},runic_cloak:{absorb:2,forcefield:1,mirror_ward:1}};
 const UNLOCK=id=>{const k=KIT[id];return k?Object.keys(k).map(c=>D[c]?D[c][0]:c).join(', '):''};
 function gearId(h,slot){const x=h.gear&&h.gear[slot];if(!x)return null;return x.id||((GEAR[slot]||[]).find(z=>z.n==x.n)||{}).id||null}
-function kitDeck(h){const parts=[KIT.base];const w=gearId(h,'weapon'),m=gearId(h,'focus'),sh=gearId(h,'shield'),wd=gearId(h,'ward');
+function hFix(h){if(!h)return h;h.extra=h.extra||[];if(h.satchel&&h.satchel.length){h.extra.push(...h.satchel);h.satchel=[]}h.satchel=h.satchel||[];return h}
+function kitDeck(h){hFix(h);const parts=[KIT.base];const w=gearId(h,'weapon'),m=gearId(h,'focus'),sh=gearId(h,'shield'),wd=gearId(h,'ward');
  parts.push(KIT[w]||KIT.unarmed);if(m)parts.push(KIT[m]);if(h.look&&h.look.kind=='wiz'&&!m)parts.push(KIT.wizard_innate);parts.push(KIT[sh]||KIT.noshield);if(wd)parts.push(KIT[wd]);
- const cnt={};for(const p of parts)for(const k in p)cnt[k]=(cnt[k]||0)+p[k];const out=[];for(const k in cnt)if(D[k])for(let i=0;i<cnt[k];i++)out.push(card(k));return shuffle(out)}
+ const cnt={};for(const p of parts)for(const k in p)cnt[k]=(cnt[k]||0)+p[k];for(const k of h.extra)cnt[k]=(cnt[k]||0)+1;const out=[];for(const k in cnt)if(D[k])for(let i=0;i<cnt[k];i++)out.push(card(k));return shuffle(out)}
 
 function gearOf(f){if(!RUN||!RUN.hero||f.i!=0||RUN.mode!='story'||!RUN.hero.gear)return null;const g=RUN.hero.gear,id=slot=>{const x=g[slot];if(!x)return null;return x.id||((GEAR[slot]||[]).find(z=>z.n==x.n)||{}).id||null};
  return{w:{iron_sword:'sword',runed_blade:'swordG',dragon_axe:'axe'}[id('weapon')]||null,m:{oak_staff:'staff',arc_staff:'staffA',star_orb:'orbF'}[id('focus')]||null,ar:id('armour'),wd:id('ward')}}
@@ -1550,7 +1551,7 @@ const PUZZLES=[
 const r_=a=>a[rnd(a.length)];
 const heroName=()=>r_(['Ash','Bryn','Cass','Dain','Elra','Finn','Gwen','Hale','Isolde','Jory','Kael','Lira','Mott','Nyle','Orla','Perrin','Quinn','Rook','Sable','Tamsin','Ulric','Vale','Wren','Xan','Yara','Zeke'])+' '+r_(['Ashford','Blackthorn','Brightwater','Cinderfell','Duskbane','Emberly','Frostvale','Grimm','Holloway','Ironside','Kettleblack','Longstride','Mossbrook','Oakheart','Ravenscar','Stormcrow','Thistledown','Wildmere']);
 function starterGear(L){return L.kind=='wiz'||L.kind=='elf'?{focus:{n:'Crooked Wand',v:0,id:'crooked_wand'}}:{weapon:{n:'Rusty Sword',v:0,id:'rusty_sword'}}}
-function newHero(){const look=randLook();return{name:heroName(),look,hp:20,max:20,gold:20,sk:{might:1,agility:1,wits:1,charm:1},gear:starterGear(look),satchel:[],wins:0,spBought:0}}
+function newHero(){const look=randLook();return{name:heroName(),look,hp:20,max:20,gold:20,sk:{might:1,agility:1,wits:1,charm:1},gear:starterGear(look),satchel:[],extra:[],hand:null,wins:0,spBought:0}}
 const hb=(h,s)=>h.gear[s]?h.gear[s].v:0;
 function heroStats(h){return{mel:hb(h,'weapon'),mag:hb(h,'focus'),dmel:hb(h,'armour'),dmag:hb(h,'ward')}}
 function runSave(){try{if(RUN&&RUN.mode=='story')localStorage.setItem('sad_story',JSON.stringify(RUN));else localStorage.removeItem('sad_story')}catch(e){}}
@@ -1564,7 +1565,7 @@ function heroBar(){const h=RUN.hero,s=heroStats(h);const gear=(Object.keys(SLOTN
  return `<div class="hb"><div class="hbTop"><b>${h.name}</b><span>❤️ ${h.hp}/${h.max}</span><span>🪙 ${h.gold}</span>${RUN.mode=='arcade'?`<span>🏆 ${h.wins}</span>`:''}</div>
  <div class="hbRow">${SKILLS.map(([k,n,i])=>`<span title="${n}">${i} ${n} ${h.sk[k]}</span>`).join('')}</div>
  <div class="hbRow"><span>⚔️ +${s.mel}</span><span>✨ +${s.mag}</span><span>🛡️ ${s.dmel}</span><span>🔮 ${s.dmag}</span></div>
- <div class="hbGear">${gear}</div>${h.satchel.length?`<div class="sat">${h.satchel.map(id=>`<i style="background-image:url(${cardSrc(id)})" title="${D[id][0]}"></i>`).join('')}</div>`:''}</div>`}
+ <div class="hbGear">${gear}</div>${RUN.mode=='story'&&hFix(h).hand&&h.hand.length?`<div class="sat">${h.hand.map(id=>`<i style="background-image:url(${cardSrc(id)})" title="${D[id][0]}"></i>`).join('')}</div>`:''}</div>`}
 async function scene(title,text,choices,opt={}){if(opt.heal&&FT&&FT[0]){await stBeat(150);healFx(opt.heal);await sleep(1000);opt={...opt,heal:0}}hudSync();return new Promise(res=>{$('campHero').innerHTML=RUN&&!opt.noHero?heroBar():'';$('campT').textContent=title;$('campP').innerHTML=text;$('campArt').innerHTML=opt.art||'';
  $('campBtns').innerHTML=choices.map((b,i)=>`<button class="btn${b.ghost?' ghost':''}" data-a="${i}"${b.dis?' disabled':''}>${b.t}${b.sub?`<small>${b.sub}</small>`:''}</button>`).join('');
  $('camp').classList.toggle('peek',!!opt.peek);$('campBox').scrollTop=0;
@@ -1575,8 +1576,7 @@ async function d20old(bonus,dc,label){const v=1+rnd(20),tot=v+bonus;$('campBtns'
  for(let i=0;i<14;i++){$('d20n').textContent=1+rnd(20);await sleep(45+i*8)}$('d20n').textContent=v;$('d20n').classList.add(v==20?'crit':v==1?'fumble':'land');S.land&&S.land();await sleep(500);
  $('campArt').querySelector('small').textContent=`${label}: ${v} + ${bonus} = ${tot} vs ${dc} — ${tot>=dc||v==20?'SUCCESS':'FAIL'}`;await sleep(900);return{v,tot,ok:(tot>=dc||v==20)&&v!=1}}
 function cardPick(ids){return `<div class="grid">${ids.map(id=>`<span class="card mini" style="--c:var(${T[D[id][1]][1]});background-image:url(${cardSrc(id)})"></span>`).join('')}</div>`}
-async function giveCard(id,from){const h=RUN.hero;cardFly(id,FT[1]&&!FT[1].hidden?fPos(FT[1]):{x:innerWidth/2,y:innerHeight*.25});if(h.satchel.length<4){h.satchel.push(id);await scene('New card!',`${from?from+' hands you':'You find'} <b>${D[id][0]}</b>. It goes in your satchel: you'll start every fight holding it.`,[{t:'Nice',v:1}],{art:cardPick([id])});return}
- const v=await scene('Satchel full',`You found <b>${D[id][0]}</b>, but your satchel holds only 4 cards. Swap one out?`,[...h.satchel.map((s,i)=>({t:'Drop '+D[s][0],v:i,ghost:true})),{t:'Keep my cards',v:-1}],{art:cardPick([id])});if(v>=0)h.satchel[v]=id}
+async function giveCard(id,from){const h=hFix(RUN.hero);cardFly(id,FT[1]&&!FT[1].hidden?fPos(FT[1]):{x:innerWidth/2,y:innerHeight*.25});h.extra.push(id);await scene('New card!',`${from?from+' hands you':'You find'} <b>${D[id][0]}</b>. It's shuffled into your deck, so you might draw it in a future fight.`,[{t:'Nice',v:1}],{art:cardPick([id])})}
 // ---------- fights ----------
 function fight(foe){RUN.foe=foe;runSave();return new Promise(res=>{RUN.fightRes=res;modal('camp',false);start()})}
 function foeTraitTxt(f){return f.tr.length?f.tr.map(t=>`<em>${TRAITS[t][0]}</em> (${TRAITS[t][1].toLowerCase()})`).join(', '):'no special abilities'}
@@ -1598,7 +1598,7 @@ async function shop(name){const h=RUN.hero;{const L=npcLookFor('Merchant');L.hat
  while(1){const items=[...stock.filter(s=>!s.sold).map(s=>({t:`${s.n}`,sub:`${s.d}${KIT[s.id]?' · Cards: '+UNLOCK(s.id):''} · ${price(s.c)}🪙`,v:s,dis:h.gold<price(s.c)})),
    {t:'Skill point',sub:`+1 to any skill · ${price(25+h.spBought*10)}🪙`,v:'sp',dis:h.gold<price(25+h.spBought*10)},
    {t:'Healing draught',sub:`Heal 8 · ${price(12)}🪙`,v:'pot',dis:h.gold<price(12)||h.hp>=h.max},
-   ...(RUN.shopCard!==false?[{t:'Mystery card: '+D[cardId][0],sub:`Adds to your satchel · ${price(22)}🪙`,v:'card',dis:h.gold<price(22)}]:[]),
+   ...(RUN.shopCard!==false?[{t:'Mystery card: '+D[cardId][0],sub:`Shuffled into your deck · ${price(22)}🪙`,v:'card',dis:h.gold<price(22)}]:[]),
    {t:'Leave',v:'x',ghost:true}];
   const v=await scene(name||'The Wandering Shop',`"Finest wares this side of the mountains!"${disc?` <span class="dim">(Your charm earns a ${Math.round(disc*100)}% discount.)</span>`:''}`,items);
   if(v=='x')break;S.coin&&S.coin();if(v!='sp')modal('camp',false);
@@ -1611,9 +1611,9 @@ async function rest(){stageSet(null,'fire');await stBeat(900);const h=RUN.hero,g
  if(v==1){h.hp+=got;await scene('Rested','You sleep soundly and wake refreshed.',[{t:'Onward',v:1}],{heal:got})}else{const k=r_(SKILLS);h.sk[k[0]]++;skillFx(k[1]);await scene('Trained',`Hours of practice pay off. ${k[2]} ${k[1]} +1.`,[{t:'Onward',v:1}])}}
 // ---------- events ----------
 async function puzzle(){const P=r_(PUZZLES),h=RUN.hero,sk=SKILLS.find(s=>s[0]==P.sk);const pp=PUZPROP[P.t];stageSet(pp===null?npcLookFor('Guard'):null,pp||null);if(pp===null){LOOK[1].hatS='helm';LOOK[1].outfit='armor'}await stBeat(1000);
- const fits=h.satchel.map((id,i)=>[id,i]).filter(([id])=>P.cards.includes(id)||P.cards.includes(D[id][1]));
+ hFix(h);const fits=(h.hand||[]).map((id,i)=>[id,i]).filter(([id])=>P.cards.includes(id)||P.cards.includes(D[id][1]));
  const v=await scene(P.t,P.p,[{t:`${sk[2]} Try ${sk[1]}`,sub:`d20 + ${h.sk[P.sk]} vs ${P.dc}`,v:'roll'},...fits.map(([id,i])=>({t:'Use '+D[id][0],sub:P.cardTxt+' (uses the card up)',v:i})),{t:'Leave it',v:'x',ghost:true}]);
- if(v=='x')return;let ok;if(v=='roll'){await stAct(FT[0],P.sk);ok=(await d20(h.sk[P.sk],P.dc,sk[1])).ok}else{const cid=h.satchel[v];h.satchel.splice(v,1);modal('camp',false);await stAct(FT[0],D[cid][1]=='mel'?'might':D[cid][1]=='mag'?'wits':'agility');ok=true}
+ if(v=='x')return;let ok;if(v=='roll'){await stAct(FT[0],P.sk);ok=(await d20(h.sk[P.sk],P.dc,sk[1])).ok}else{const cid=h.hand[v];h.hand.splice(v,1);modal('camp',false);await stAct(FT[0],D[cid][1]=='mel'?'might':D[cid][1]=='mag'?'wits':'agility');ok=true}
  if(SCENEP){SCENEP.state=ok?'win':'lose';SCENEP.wt=SCENEP.t}if(ok){if(P.sk=='might'||P.sk=='agility')S.slam&&S.slam();S.win&&S.win();stAct(FT[0],'cheer')}else{S.slam&&S.slam();hurt&&FT[0].flash!=null;FT[0].flash=1;FT[0].flashC='255,70,50';quake(8,300);stAct(FT[0],'hurt')}await sleep(700)
  if(ok){const g=10+RUN.depth*3+rnd(10);h.gold+=g;let extra='';if(Math.random()<.35){const id=r_(Math.random()<.6?newObtainable():obtainable());RUN.loot=id;extra=` and a card: <b>${D[id][0]}</b>`}
   await scene('Success!',`${P.win}<br>You gain <b>${g} gold</b>${extra}.`,[{t:'Onward',v:1}],{coins:g});if(RUN.loot){const id=RUN.loot;RUN.loot=null;await giveCard(id)}}
@@ -1702,11 +1702,11 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 const mk=n=>({name:n,hp:20,max:20,hand:[],cur:{},nxt:{},bonus:[],x:{}});
 async function start(){fReset();build();H=mk('You');E=mk('Rival');turn=0;$('logList').innerHTML='';clearDice();
- const F=RUN&&RUN.foe;if(F&&RUN.mode=='story'){deck=kitDeck(RUN.hero);deckUI()}if(F){H.hp=RUN.hero.hp;H.max=RUN.hero.max;E.hp=E.max=F.hp;E.title=F.name.split(',')[0];LOOK[0]=RUN.mode=='story'?equipLook(RUN.hero):RUN.hero.look;LOOK[1]=F.look;nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}}
+ const F=RUN&&RUN.foe;const keep=F&&RUN.mode=='story'?(hFix(RUN.hero).hand||null):null;if(F&&RUN.mode=='story'){deck=kitDeck(RUN.hero);if(keep)for(const id of keep){const k=deck.findIndex(c=>c.id==id);if(k>=0)deck.splice(k,1)}deckUI()}if(F){H.hp=RUN.hero.hp;H.max=RUN.hero.max;E.hp=E.max=F.hp;E.title=F.name.split(',')[0];LOOK[0]=RUN.mode=='story'?equipLook(RUN.hero):RUN.hero.look;LOOK[1]=F.look;nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}}
  const nl=(id,t)=>{const e=document.querySelector(id+' .nm');if(e&&e.firstChild){e.firstChild.textContent=t+' ';e.classList.toggle('long',t.length>8);e.classList.toggle('xlong',t.length>10)}};nl('#pSide',F?RUN.hero.name.split(' ')[0]:'You');nl('#eSide',F?E.title:'Rival');if(F&&F.name!='Rival'){const b=document.querySelector('#eSide small');if(b)b.textContent=''}
  for(const s of ['eSlot','pSlot'])setSlot(s,null);render();deckUI();$('say').innerHTML=F?`<em>${F.name}</em> attacks!`:'The cards are dealt…';
- for(let i=0;i<5;i++){await give(H,1,1);await give(E,1,1)}
- if(F)for(const id of RUN.hero.satchel){const c=card(id);await fly($('hand'),c,true);H.hand.push(c);render()}
+ if(keep&&keep.length){for(const id of keep){if(!D[id])continue;const c=card(id);await fly($('hand'),c,true);H.hand.push(c);render()}}
+ for(let i=0;i<5;i++){if(H.hand.length<5)await give(H,1,1);await give(E,1,1)}
  loop()}
 
 function why(p,c){const u=p.cur,a=atk(c);
@@ -1798,7 +1798,7 @@ async function loop(){while(H.hp>0&&E.hp>0){turn++;await round();if(RUN&&RUN.foe
  $('overT').textContent=t;$('overP').textContent=t=='Victory'?`The Rival yields after ${turn} rounds. Glory is yours.`:t=='Defeat'?'The Rival stood and delivered. Will you rise again?':'Nobody walks away from this one.';
  if(t=='Victory'){S.win();for(let i=0;i<4;i++)setTimeout(()=>{parts(slotOf(H),'#ffd76a',30,'burst');parts(slotOf(H),'#e8a030',20,'rise')},i*250)}else S.lose();
  if(H.hp<=0)fKO(H);if(E.hp<=0)fKO(E);if(t=='Victory')setTimeout(()=>fWin(H),800);if(t=='Defeat')setTimeout(()=>fWin(E),800);
- if(FT.some(f=>f.dead))await sleep(2300);else await callout(t,'#ff4a2a',1600);await sleep(500);if(RUN&&RUN.fightRes){const r=RUN.fightRes;RUN.fightRes=null;r(t);return}modal('over')}
+ if(FT.some(f=>f.dead))await sleep(2300);else await callout(t,'#ff4a2a',1600);await sleep(500);if(RUN&&RUN.fightRes){if(RUN.mode=='story'&&RUN.hero)RUN.hero.hand=H.hand.map(c=>c.id);const r=RUN.fightRes;RUN.fightRes=null;r(t);return}modal('over')}
 
 async function round(){
  for(const p of P()){p.cur=p.nxt;p.nxt={};p.x={pool:0}}

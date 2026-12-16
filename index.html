@@ -1672,8 +1672,8 @@ async function story(resume){if(resume)setPlaceArena();if(!resume){RUN={mode:'st
   setPlaceArena();if(RUN.step==0){await scene(`Chapter ${act+1}: ${cap(S0.places[act])}`,[`You reach ${S0.places[act]}. The air is thick with menace.`,`${S0.places[act]} looms ahead. ${S0.villain.n}'s banners fly from the trees.`,`The final stretch: ${S0.places[act]}. You can feel ${S0.relic} pulling at you.`][act],[{t:'Press on',v:1}])}
   while(RUN.step<5){RUN.depth++;const pool=['battle','battle','npc','puzzle','shop','rest','mystery','mystery','mystery'],opts=[];while(opts.length<(RUN.step==4?2:3)){const o=r_(pool);if(!opts.includes(o))opts.push(o)}
    stageSet(null);const v=await scene(`${cap(S0.places[act])}`,`The path splits. Where do you go? <span class="dim">(${RUN.step+1}/5 before the chapter's end)</span>`,opts.map(o=>({t:NODE[o][0],sub:NODE[o][1],v:o})));
-   if(v=='mystery')await mystery();if(v=='battle'){const foe=makeFoe(placeMon(),act*2+RUN.step,false);if(!await battle(foe,r_([`A ${foe.name} leaps from the shadows!`,`You stumble onto a ${foe.name}'s camp.`,`A ${foe.name} demands a toll in blood.`])))return death()}
-   if(v=='npc')await npc();if(v=='puzzle')await puzzle();if(v=='shop')await shop();if(v=='rest')await rest();RUN.step++;runSave()}
+   if(v=='mystery'){await mystery();if(!RUN)return}if(v=='battle'){const foe=makeFoe(placeMon(),act*2+RUN.step,false);if(!await battle(foe,r_([`A ${foe.name} leaps from the shadows!`,`You stumble onto a ${foe.name}'s camp.`,`A ${foe.name} demands a toll in blood.`])))return death()}
+   if(v=='npc')await npc();if(v=='puzzle')await puzzle();if(v=='shop')await shop();if(v=='rest')await rest();if(!RUN)return;RUN.step++;runSave()}
   // chapter boss
   const last=act==2,bm=last?S0.villain:S0.lts[act],bn=last?S0.villain.n:`${S0.lts[act].n}, ${['Herald','Warden'][act]} of ${S0.villain.n.split(/[ ,]/)[0]}`;
   const boss=makeFoe(bm,2+act*3,true,bn,[16,20,26][act]);

@@ -181,6 +181,11 @@ body.imp2 #stage,body.imp2 #bg{filter:grayscale(1) contrast(7) brightness(1.3)}
 .soon{font-size:13px;font-style:italic;margin-top:12px;color:var(--dim)}
 .btn small{display:block;font:600 12px/1.25 Nunito,sans-serif;text-transform:none;letter-spacing:0;opacity:.88;margin-top:4px}
 .camp{max-height:94vh;overflow:auto}#campBtns{gap:9px}
+#holdPop{position:fixed;left:50%;top:50%;width:min(92vw,440px);max-height:88vh;overflow:auto;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;z-index:80;transition:opacity .15s,transform .15s}
+#holdPop.show{opacity:1;transform:translate(-50%,-50%) scale(1)}#holdPop .sb{font-size:15px;box-shadow:0 0 0 2px #8a1a10 inset,0 0 0 4px #000,0 20px 60px #000}.holdHint{text-align:center;color:#fff;font:700 13px Nunito;margin-top:8px;text-shadow:0 1px 3px #000}
+#camp:not(.peek){align-items:center}#camp:not(.peek) .box{min-height:min(78vh,640px);display:flex;flex-direction:column;justify-content:center}
+#start .box{max-height:96vh;overflow:auto;padding:16px 16px 14px}#start .hero{width:auto;height:min(26vh,240px);margin-bottom:8px}#start h2{font-size:clamp(38px,min(11vw,7.5vh),64px);margin-bottom:4px}#start .box p{margin:4px 0 10px;font-size:15px}#start .stack{gap:8px}
+@media (max-height:700px){#start .hero{height:min(20vh,170px)}#start .box p{font-size:14px}#start .btn{padding-top:8px;padding-bottom:6px}}
 .coinfx{position:fixed;left:0;top:0;width:16px;height:16px;margin:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c0,#ffd23f 45%,#b8860b);box-shadow:0 0 8px #ffd23f;z-index:70;pointer-events:none}
 .popfx{position:fixed;left:0;top:0;font:400 30px Bangers,Impact,sans-serif;text-shadow:0 2px 0 #000,0 0 12px currentColor;z-index:70;pointer-events:none;white-space:nowrap}
 .cardfx{position:fixed;left:0;top:0;width:110px;height:165px;border-radius:8px;background:center/cover;box-shadow:0 8px 30px rgba(0,0,0,.6),0 0 20px #ffd23f;z-index:70;pointer-events:none}
@@ -1278,7 +1283,7 @@ function fClean(){for(const f of FT){f.dir=f.i?-1:1;f.flipped=false;f.tsx=1;f.po
 function stageSet(npcLook,prop){fClean();if(RUN&&RUN.hero)LOOK[0]=RUN.mode=='story'?equipLook(RUN.hero):RUN.hero.look;if(npcLook)LOOK[1]=npcLook;FT[1].hidden=!npcLook;SCENEP=prop?{type:prop,state:'idle',t:0}:null;for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}
  const nl=(id,t)=>{const e=document.querySelector(id+' .nm');if(e&&e.firstChild){e.firstChild.textContent=t+' ';e.classList.toggle('long',t.length>8);e.classList.toggle('xlong',t.length>10)}};if(RUN&&RUN.hero)nl('#pSide',RUN.hero.name.split(' ')[0]);nl('#eSide',npcLook?(npcLook.title||''):'');nameFighters();{const b=document.querySelector('#eSide small');if(b)b.textContent=''}$('eHp').textContent='';$('eBar').style.width=$('eLag').style.width=npcLook?'100%':'0%';$('eChips').innerHTML='';$('pChips').innerHTML='';hudSync()}
 function npcLookFor(name){const L=randLook();L.title=name.split(' ')[0];L.idle=pk(['relaxed','hips','lean']);return L}
-async function stAct(f,kind){const b=f.base;const K={talk:[{d:200,p:{...b,ua1:1.2,fa1:1.1,h:-.1}},{d:200,p:{...b,ua1:.9,fa1:1.5,h:.05}},{d:200,p:{...b,ua1:1.3,fa1:.9,h:-.08}},{d:280,p:b}],
+async function stAct(f,kind){if(RUN&&$('camp').classList.contains('show')&&kind!='wave_q')modal('camp',false);const b=f.base;const K={talk:[{d:200,p:{...b,ua1:1.2,fa1:1.1,h:-.1}},{d:200,p:{...b,ua1:.9,fa1:1.5,h:.05}},{d:200,p:{...b,ua1:1.3,fa1:.9,h:-.08}},{d:280,p:b}],
  give:[{d:260,p:{...b,ua1:1.5,fa1:.2,t:.12}},{d:500},{d:300,p:b}],
  wave:[{d:180,p:{...b,ua1:2.6,fa1:.5}},{d:150,p:{...b,ua1:2.6,fa1:1.1}},{d:150,p:{...b,ua1:2.6,fa1:.5}},{d:260,p:b}],
  might:[{d:260,p:{...b,X:46,t:.35,ua1:1.4,fa1:.3,ua2:1.3,fa2:.3,th1:.8,sh1:-1.2,th2:-.8,sh2:-.2}},{d:140,p:{...b,X:58,t:.45,ua1:1.6,fa1:.1,ua2:1.5,fa2:.1,th1:.9,sh1:-1.3,th2:-.9,sh2:-.1}},{d:200}],
@@ -1321,6 +1326,18 @@ function statBlock(foe,pic){const m=foe.meta||{},st=m.st||[12,12,12,10,10,10];re
  <div class="sbStats">${['STR','DEX','CON','INT','WIS','CHA'].map((n,i)=>`<div><b>${n}</b>${st[i]} (${mod(st[i])})</div>`).join('')}</div><div class="sbRule"></div>
  ${foe.tr.length?foe.tr.map(t=>`<p><b><i>${TRAITS[t][0]}.</i></b> ${TRAITS[t][1]}.</p>`).join(''):'<p><i>No special abilities.</i></p>'}
  <div class="sbAct">Fights with</div><div class="sbCards">${foe.deck.map(id=>`<span class="card mini" title="${D[id][0]}" style="--c:var(${T[D[id][1]][1]});background-image:url(${cardSrc(id)})"></span>`).join('')}</div></div>`}
+// ---------- hold to inspect your opponent ----------
+function foeCard(){const F=RUN&&RUN.foe;if(!E)return '';if(F&&F.meta){const fo={...F,hp:`${Math.max(0,E.hp)} / ${E.max}`};return statBlock(fo,F.pic||'')}
+ const L=LOOK[1]||{},kn=({wiz:'Wizard',adv:'Adventurer',dwarf:'Dwarf',elf:'Elf',orc:'Orc'})[L.kind]||'Duellist';
+ return `<div class="sb"><div class="sbHead"><div><h3>${F&&F.name||'Rival'}</h3><i>${kn}</i></div></div><div class="sbRule"></div><div class="sbLine"><b>Health</b> ${Math.max(0,E.hp)} / ${E.max||20}</div><div class="sbLine"><b>Cards in hand</b> ${E.hand?E.hand.length:0}</div><p><i>Fights with the full deck.</i></p></div>`}
+function holdSetup(){let tm=null,open=false;const pop=document.createElement('div');pop.id='holdPop';document.body.appendChild(pop);
+ const show=()=>{if(!E||!H)return;pop.innerHTML=foeCard()+'<div class="holdHint">Let go to close</div>';pop.classList.add('show');open=true;navigator.vibrate&&navigator.vibrate(15)};
+ const hide=()=>{clearTimeout(tm);tm=null;if(open){pop.classList.remove('show');open=false}};
+ const start=e=>{if($('camp').classList.contains('show')||$('start').classList.contains('show'))return;if(e.currentTarget.id=='stage'){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left+r.width*.5)return}clearTimeout(tm);tm=setTimeout(show,420)};
+ for(const el of [$('stage'),$('eSide')]){if(!el)continue;el.addEventListener('pointerdown',start);el.addEventListener('pointerup',hide);el.addEventListener('pointerleave',hide);el.addEventListener('pointercancel',hide);el.addEventListener('contextmenu',e=>e.preventDefault())}
+ addEventListener('pointerup',hide)}
+holdSetup();
+async function stBeat(ms=900){modal('camp',false);await sleep(ms)}
 let CUT=null,EPIC=0;
 function slowMo(ts,ms){TS=ts;setTimeout(()=>{if(TS==ts)TS=1},ms)}
 function crackFx(x,y){const rays=[];for(let i=0;i<11;i++){const a=i/11*Math.PI*2+Math.random()*.3,pts=[[x,y]];let px=x,py=y,an=a;for(let j=0;j<5;j++){an+=(Math.random()-.5)*.6;const l=(18+Math.random()*30)*US;px+=Math.cos(an)*l;py+=Math.sin(an)*l;pts.push([px,py])}rays.push(pts)}
@@ -1548,9 +1565,9 @@ function heroBar(){const h=RUN.hero,s=heroStats(h);const gear=(Object.keys(SLOTN
  <div class="hbRow">${SKILLS.map(([k,n,i])=>`<span title="${n}">${i} ${n} ${h.sk[k]}</span>`).join('')}</div>
  <div class="hbRow"><span>⚔️ +${s.mel}</span><span>✨ +${s.mag}</span><span>🛡️ ${s.dmel}</span><span>🔮 ${s.dmag}</span></div>
  <div class="hbGear">${gear}</div>${h.satchel.length?`<div class="sat">${h.satchel.map(id=>`<i style="background-image:url(${cardSrc(id)})" title="${D[id][0]}"></i>`).join('')}</div>`:''}</div>`}
-function scene(title,text,choices,opt={}){hudSync();return new Promise(res=>{$('campHero').innerHTML=RUN&&!opt.noHero?heroBar():'';$('campT').textContent=title;$('campP').innerHTML=text;$('campArt').innerHTML=opt.art||'';
+async function scene(title,text,choices,opt={}){if(opt.heal&&FT&&FT[0]){await stBeat(150);healFx(opt.heal);await sleep(1000);opt={...opt,heal:0}}hudSync();return new Promise(res=>{$('campHero').innerHTML=RUN&&!opt.noHero?heroBar():'';$('campT').textContent=title;$('campP').innerHTML=text;$('campArt').innerHTML=opt.art||'';
  $('campBtns').innerHTML=choices.map((b,i)=>`<button class="btn${b.ghost?' ghost':''}" data-a="${i}"${b.dis?' disabled':''}>${b.t}${b.sub?`<small>${b.sub}</small>`:''}</button>`).join('');
- $('camp').classList.toggle('peek',opt.peek!==undefined?!!opt.peek:!!(RUN&&RUN.mode=='story'&&!opt.full));$('campBox').scrollTop=0;
+ $('camp').classList.toggle('peek',!!opt.peek);$('campBox').scrollTop=0;
  if(opt.coins)setTimeout(()=>coinFx({x:innerWidth/2,y:innerHeight*.22},elPos('#campHero .hbTop span:nth-child(3)'),Math.min(14,4+Math.round(opt.coins/4))),250);if(opt.heal)setTimeout(()=>healFx(opt.heal),250);
  $('campBtns').onclick=e=>{const a=e.target.closest('[data-a]');if(!a||a.disabled)return;au();S.flutter&&S.flutter();res(choices[+a.dataset.a].v)};modal('camp')})}
 async function d20(bonus,dc,label){return realRoll(bonus,dc,label,label.toLowerCase())}
@@ -1563,7 +1580,7 @@ async function giveCard(id,from){const h=RUN.hero;cardFly(id,FT[1]&&!FT[1].hidde
 // ---------- fights ----------
 function fight(foe){RUN.foe=foe;runSave();return new Promise(res=>{RUN.fightRes=res;modal('camp',false);start()})}
 function foeTraitTxt(f){return f.tr.length?f.tr.map(t=>`<em>${TRAITS[t][0]}</em> (${TRAITS[t][1].toLowerCase()})`).join(', '):'no special abilities'}
-async function battle(foe,intro){const fl={...foe.look,title:foe.name.split(',')[0]};stageSet(fl);modal('camp',false);await sleep(450);const pic=snapPortrait(FT[1]);stAct(FT[1],'wave');const go=await scene(foe.boss?'Boss battle!':'Battle!',`${intro?`<span class="dim">${intro}</span>`:''}${statBlock(foe,pic)}`,[{t:'Fight!',v:1}].concat(!foe.boss&&!foe.noSneak&&RUN.mode=='story'?[{t:'Sneak past',sub:'Agility check, 13',v:2,ghost:true}]:[]));
+async function battle(foe,intro){const fl={...foe.look,title:foe.name.split(',')[0]};stageSet(fl);modal('camp',false);await sleep(450);const pic=snapPortrait(FT[1]);foe.pic=pic;stAct(FT[1],'wave');const go=await scene(foe.boss?'Boss battle!':'Battle!',`${intro?`<span class="dim">${intro}</span>`:''}${statBlock(foe,pic)}`,[{t:'Fight!',v:1}].concat(!foe.boss&&!foe.noSneak&&RUN.mode=='story'?[{t:'Sneak past',sub:'Agility check, 13',v:2,ghost:true}]:[]));
  if(go==2){stAct(FT[0],'agility');const r=await d20(RUN.hero.sk.agility,13,'Agility');if(r.ok){await scene('Slipped away','You melt into the shadows and leave the brute scratching its head.',[{t:'Onward',v:1}]);return true}await scene('Spotted!','A twig snaps. It whirls around: you have to fight!',[{t:'Fight!',v:1}])}
  const t=await fight(foe);const h=RUN.hero;h.hp=Math.max(0,H.hp);
  if(t!='Victory'){return false}
@@ -1575,7 +1592,7 @@ async function death(){const h=RUN.hero;if(RUN.mode=='arcade'){const b=runBest()
  else{RUN.mode='dead';await scene('The End',`${h.name} falls in ${RUN.story.places[RUN.act]||'the dark'}. ${RUN.story.villain.n} will have ${RUN.story.relic}, and ${RUN.story.doom}.<br>Perhaps another hero will rise…`,[{t:'Main menu',v:1}])}
  try{localStorage.removeItem('sad_story')}catch(e){}RUN=null;modal('camp',false);modal('start')}
 // ---------- shop / rest ----------
-async function shop(name){const h=RUN.hero;{const L=npcLookFor('Merchant');L.hatS=pk(['straw','cap','bandana']);stageSet(L,'cart');setTimeout(()=>stAct(FT[1],'wave'),300)}const disc=Math.min(.3,h.sk.charm*.05);const price=c=>Math.max(1,Math.round(c*(1-disc)));
+async function shop(name){const h=RUN.hero;{const L=npcLookFor('Merchant');L.hatS=pk(['straw','cap','bandana']);stageSet(L,'cart');await stBeat(250);await stAct(FT[1],'wave')}const disc=Math.min(.3,h.sk.charm*.05);const price=c=>Math.max(1,Math.round(c*(1-disc)));
  const stock=[];for(const slot of ['weapon','focus','shield','armour','ward']){const has=!!h.gear[slot],cur=has?hb(h,slot):-1,next=GEAR[slot].find(g=>g.v>cur&&g.c>0);if(next)stock.push({...next,slot})}
  stock.push({...r_(GEAR.vital),slot:'vital'});const cardId=Math.random()<.7?r_(newObtainable()):r_(obtainable());
  while(1){const items=[...stock.filter(s=>!s.sold).map(s=>({t:`${s.n}`,sub:`${s.d}${KIT[s.id]?' · Cards: '+UNLOCK(s.id):''} · ${price(s.c)}🪙`,v:s,dis:h.gold<price(s.c)})),
@@ -1584,16 +1601,16 @@ async function shop(name){const h=RUN.hero;{const L=npcLookFor('Merchant');L.hat
    ...(RUN.shopCard!==false?[{t:'Mystery card: '+D[cardId][0],sub:`Adds to your satchel · ${price(22)}🪙`,v:'card',dis:h.gold<price(22)}]:[]),
    {t:'Leave',v:'x',ghost:true}];
   const v=await scene(name||'The Wandering Shop',`"Finest wares this side of the mountains!"${disc?` <span class="dim">(Your charm earns a ${Math.round(disc*100)}% discount.)</span>`:''}`,items);
-  if(v=='x')break;S.coin&&S.coin();
+  if(v=='x')break;S.coin&&S.coin();if(v!='sp')modal('camp',false);
   if(v=='sp'){const p=price(25+h.spBought*10);const k=await scene('Train a skill','Which skill?',SKILLS.map(([k,n,i])=>({t:`${i} ${n} (${h.sk[k]})`,v:k})).concat([{t:'Never mind',v:'x',ghost:true}]));if(k!='x'){h.gold-=p;h.sk[k]++;h.spBought++;coinFx(elPos('#campHero .hbTop span:nth-child(3)'),fPos(FT[1]),6);skillFx(SKILLS.find(s=>s[0]==k)[1])}}
   else if(v=='pot'){h.gold-=price(12);const g=Math.min(8,h.max-h.hp);h.hp+=g;coinFx(elPos('#campHero .hbTop span:nth-child(3)'),fPos(FT[1]),5);await sleep(500);healFx(g)}
   else if(v=='card'){h.gold-=price(22);RUN.shopCard=false;coinFx(elPos('#campHero .hbTop span:nth-child(3)'),fPos(FT[1]),5);await giveCard(cardId)}
   else{h.gold-=price(v.c);v.sold=1;coinFx(elPos('#campHero .hbTop span:nth-child(3)'),fPos(FT[1]),Math.min(14,4+Math.round(v.c/12)));if(v.slot=='vital'){h.max+=v.v;h.hp+=v.v;await sleep(400);healFx(v.v)}else{h.gear[v.slot]={n:v.n,v:v.v,id:v.id};LOOK[0]=equipLook(h);stAct(FT[0],'cheer');const R0=rig(FT[0]);ring(R0.hip[0],R0.hip[1]-20*US,'#ffd23f',70,500,4);popFx(fPos(FT[0]),v.n+'!','#ffd23f')}}
-  runSave()}RUN.shopCard=true}
-async function rest(){stageSet(null,'fire');const h=RUN.hero,g=Math.ceil(h.max*.4),got=Math.min(g,h.max-h.hp);const v=await scene('Campfire','You find a sheltered hollow and light a small fire.',[{t:'Rest',sub:`Heal ${got}`,v:1},{t:'Train',sub:'Practise until dawn: +1 to a random skill',v:2,ghost:true}]);
+  await sleep(950);runSave()}RUN.shopCard=true}
+async function rest(){stageSet(null,'fire');await stBeat(900);const h=RUN.hero,g=Math.ceil(h.max*.4),got=Math.min(g,h.max-h.hp);const v=await scene('Campfire','You find a sheltered hollow and light a small fire.',[{t:'Rest',sub:`Heal ${got}`,v:1},{t:'Train',sub:'Practise until dawn: +1 to a random skill',v:2,ghost:true}]);
  if(v==1){h.hp+=got;await scene('Rested','You sleep soundly and wake refreshed.',[{t:'Onward',v:1}],{heal:got})}else{const k=r_(SKILLS);h.sk[k[0]]++;skillFx(k[1]);await scene('Trained',`Hours of practice pay off. ${k[2]} ${k[1]} +1.`,[{t:'Onward',v:1}])}}
 // ---------- events ----------
-async function puzzle(){const P=r_(PUZZLES),h=RUN.hero,sk=SKILLS.find(s=>s[0]==P.sk);const pp=PUZPROP[P.t];stageSet(pp===null?npcLookFor('Guard'):null,pp||null);if(pp===null){LOOK[1].hatS='helm';LOOK[1].outfit='armor'}
+async function puzzle(){const P=r_(PUZZLES),h=RUN.hero,sk=SKILLS.find(s=>s[0]==P.sk);const pp=PUZPROP[P.t];stageSet(pp===null?npcLookFor('Guard'):null,pp||null);if(pp===null){LOOK[1].hatS='helm';LOOK[1].outfit='armor'}await stBeat(1000);
  const fits=h.satchel.map((id,i)=>[id,i]).filter(([id])=>P.cards.includes(id)||P.cards.includes(D[id][1]));
  const v=await scene(P.t,P.p,[{t:`${sk[2]} Try ${sk[1]}`,sub:`d20 + ${h.sk[P.sk]} vs ${P.dc}`,v:'roll'},...fits.map(([id,i])=>({t:'Use '+D[id][0],sub:P.cardTxt+' (uses the card up)',v:i})),{t:'Leave it',v:'x',ghost:true}]);
  if(v=='x')return;let ok;if(v=='roll'){await stAct(FT[0],P.sk);ok=(await d20(h.sk[P.sk],P.dc,sk[1])).ok}else{const cid=h.satchel[v];h.satchel.splice(v,1);modal('camp',false);await stAct(FT[0],D[cid][1]=='mel'?'might':D[cid][1]=='mag'?'wits':'agility');ok=true}
@@ -1615,38 +1632,38 @@ function setPlaceArena(){if(!RUN||!RUN.story)return;const pl=PLACE[RUN.story.pla
 const MIMIC={n:'Mimic',k:'dwarf',skin:['#8a5a2a','#5a3a1a'],hair:'bald',hat:'none',ty:'Medium monstrosity (shapechanger), neutral',st:[17,12,15,5,13,8],deck:['savage_bite','crushing_blow','surprise_attack','block','flinch','trample'],tr:['hide']};
 async function mystery(){const k=r_(['trap','fountain','treasure','ambush','caravan','shrine','rival','trap','treasure']);return({trap,fountain,treasure,ambush,caravan,shrine,rival})[k]()}
 async function trap(){const h=RUN.hero,T0=r_([['Pressure Plate','A stone clicks under your boot. Darts hiss from the walls!','agility',12],['Pit Trap','The ground gives way beneath you!','agility',13],['Swinging Blade','A rusty pendulum blade swings from the dark!','agility',13],['Poison Gas','Green gas pours from cracks in the floor!','might',12]]);
- stageSet(null,'spikes');const v=await scene(T0[0],T0[1],[{t:`${T0[2]=='agility'?'🤸 Dodge (Agility)':'💪 Hold your breath (Might)'}`,sub:`d20 + ${h.sk[T0[2]]} vs ${T0[3]}`,v:1}]);
+ stageSet(null,'spikes');await stBeat(900);const v=await scene(T0[0],T0[1],[{t:`${T0[2]=='agility'?'🤸 Dodge (Agility)':'💪 Hold your breath (Might)'}`,sub:`d20 + ${h.sk[T0[2]]} vs ${T0[3]}`,v:1}]);
  stAct(FT[0],T0[2]);const r=await d20(h.sk[T0[2]],T0[3],T0[2]=='agility'?'Agility':'Might');
  if(r.ok){SCENEP.state='win';SCENEP.wt=SCENEP.t;stAct(FT[0],'cheer');await scene('Close call!','You escape without a scratch.',[{t:'Onward',v:1}])}
  else{const d=3+rnd(4);h.hp=Math.max(1,h.hp-d);SCENEP.state='lose';SCENEP.wt=SCENEP.t;FT[0].flash=1;FT[0].flashC='255,70,50';quake(10,300);stAct(FT[0],'hurt');await scene('Ouch!',`The trap catches you. You lose <b>${d}</b> ❤️.`,[{t:'Onward',v:1}])}}
-async function fountain(){const h=RUN.hero;stageSet(null,'fountain');const v=await scene('Mysterious Fountain','Water shimmers with a strange light. Rumour says it grants wishes… or curses.',[{t:'Drink',v:1},{t:'Toss a coin in',sub:'5 gold, safer',v:2,dis:h.gold<5},{t:'Leave it',v:0,ghost:true}]);if(!v)return;
+async function fountain(){const h=RUN.hero;stageSet(null,'fountain');await stBeat(900);const v=await scene('Mysterious Fountain','Water shimmers with a strange light. Rumour says it grants wishes… or curses.',[{t:'Drink',v:1},{t:'Toss a coin in',sub:'5 gold, safer',v:2,dis:h.gold<5},{t:'Leave it',v:0,ghost:true}]);if(!v)return;
  if(v==2){h.gold-=5;coinFx(elPos('#campHero .hbTop span:nth-child(3)'),fPos(FT[1]),3)}const luck=v==2?rnd(4)+1:rnd(5);await sleep(600);stAct(FT[0],'wits');
  if(luck==0){const d=4;h.hp=Math.max(1,h.hp-d);FT[0].flash=1;FT[0].flashC='120,220,60';await scene('Bitter!','The water turns foul in your mouth. You lose 4 ❤️.',[{t:'Onward',v:1}])}
  else if(luck==1){const g=Math.min(h.max-h.hp,10);h.hp+=g;await scene('Refreshing','Cool water floods your limbs with warmth.',[{t:'Onward',v:1}],{heal:g})}
  else if(luck==2){h.max+=2;h.hp+=2;await scene('Blessed!','Your heart beats stronger. <b>+2 max health</b>.',[{t:'Onward',v:1}],{heal:2})}
  else if(luck==3){const k=r_(SKILLS);h.sk[k[0]]++;skillFx(k[1]);await scene('Enlightened',`Visions of ancient heroes fill your mind. ${k[2]} ${k[1]} +1.`,[{t:'Onward',v:1}])}
  else{const g=20+rnd(15);h.gold+=g;await scene('Wishing coins!','You spot coins glinting at the bottom.',[{t:'Onward',v:1}],{coins:g})}}
-async function treasure(){const h=RUN.hero;stageSet(null,'chest');const v=await scene('A Treasure Chest!','A chest sits alone in a clearing. Suspiciously alone.',[{t:'Open it',v:1},{t:'🧠 Inspect first (Wits)',sub:'d20 vs 12',v:2},{t:'Leave it',v:0,ghost:true}]);if(!v)return;
+async function treasure(){const h=RUN.hero;stageSet(null,'chest');await stBeat(900);const v=await scene('A Treasure Chest!','A chest sits alone in a clearing. Suspiciously alone.',[{t:'Open it',v:1},{t:'🧠 Inspect first (Wits)',sub:'d20 vs 12',v:2},{t:'Leave it',v:0,ghost:true}]);if(!v)return;
  const mimic=Math.random()<.3;if(v==2){const r=await d20(h.sk.wits,12,'Wits');if(r.ok&&mimic){await scene('A Mimic!','You spot teeth along the lid. It\'s a Mimic! You poke it with a stick and run.',[{t:'Onward',v:1}]);return}if(r.ok)await scene('Looks safe','No traps, no teeth. Just treasure.',[{t:'Open it',v:1}])}
  if(mimic){SCENEP=null;const foe=makeFoe(MIMIC,RUN.act*2+1,false);if(!await battle(foe,'The lid snaps open, full of teeth. It\'s a Mimic!'))return death();return}
  SCENEP.state='win';SCENEP.wt=SCENEP.t;stAct(FT[0],'cheer');const g=15+RUN.act*8+rnd(15);h.gold+=g;await scene('Treasure!',`Inside: <b>${g} gold</b>.`,[{t:'Onward',v:1}],{coins:g});if(Math.random()<.5)await giveCard(r_(newObtainable()))}
 async function ambush(){const foe=makeFoe(placeMon(),RUN.act*2+RUN.step,false);foe.noSneak=1;if(!await battle(foe,r_(['Ambush! Something drops from above!','You walk straight into a trap. Fight!','It was waiting for you…'])))return death()}
-async function caravan(){const h=RUN.hero,L=npcLookFor('Merchant');L.hatS='straw';stageSet(L,'cart');setTimeout(()=>stAct(FT[1],'wave'),300);
+async function caravan(){const h=RUN.hero,L=npcLookFor('Merchant');L.hatS='straw';stageSet(L,'cart');await stBeat(250);await stAct(FT[1],'wave');
  const v=await scene('Caravan Under Attack','A merchant waves frantically. "Bandits! Help me and I\'ll make it worth your while!"',[{t:'Defend the caravan',v:1},{t:'Keep walking',v:0,ghost:true}]);if(!v)return;
  const m=MONSTERS.find(x=>x.n=='Bandit Captain');const foe=makeFoe(m,RUN.act*2+1,false);foe.noSneak=1;if(!await battle(foe,'A bandit captain turns from the cart, sneering.'))return death();
  stageSet(L,'cart');const g=25+rnd(15);h.gold+=g;await scene('Grateful Merchant',`"You saved my life!" The merchant hands over <b>${g} gold</b> and a gift from the cart.`,[{t:'Thanks!',v:1}],{coins:g});await giveCard(r_(newObtainable()),'The merchant')}
-async function shrine(){const h=RUN.hero;stageSet(null,'shrine');const god=r_(['the Moon Mother','the Forge Lord','the Wandering Star','the Old Oak']);
+async function shrine(){const h=RUN.hero;stageSet(null,'shrine');await stBeat(900);const god=r_(['the Moon Mother','the Forge Lord','the Wandering Star','the Old Oak']);
  const v=await scene('Ancient Shrine',`A mossy shrine to ${god}. Offerings lie at its feet.`,[{t:'Pray',sub:'Charm check, 12',v:1},{t:'Make an offering',sub:'15 gold for a blessing',v:2,dis:h.gold<15},{t:'Steal the offerings',sub:'Risky…',v:3,ghost:true},{t:'Leave',v:0,ghost:true}]);if(!v)return;
  if(v==1){stAct(FT[0],'charm');const r=await d20(h.sk.charm,12,'Charm');if(r.ok){const g=Math.min(h.max-h.hp,8);h.hp+=g;SCENEP.state='win';SCENEP.wt=SCENEP.t;await scene('Blessed',`${cap(god)} smiles upon you.`,[{t:'Onward',v:1}],{heal:g})}else await scene('Silence','Nothing happens. The gods are busy.',[{t:'Onward',v:1}])}
  if(v==2){h.gold-=15;coinFx(elPos('#campHero .hbTop span:nth-child(3)'),fPos(FT[1]),4);h.max+=1;h.hp=Math.min(h.max,h.hp+6);SCENEP.state='win';SCENEP.wt=SCENEP.t;await scene('Blessed',`${cap(god)} accepts your gift. <b>+1 max health</b> and you feel restored.`,[{t:'Onward',v:1}],{heal:6})}
  if(v==3){if(Math.random()<.5){const g=30+rnd(20);h.gold+=g;await scene('Sacrilege pays',`You pocket ${g} gold. Nobody saw. Probably.`,[{t:'Onward',v:1}],{coins:g})}else{const d=5;h.hp=Math.max(1,h.hp-d);SCENEP.state='lose';SCENEP.wt=SCENEP.t;FT[0].flash=1;FT[0].flashC='255,70,50';quake(14,400);stAct(FT[0],'hurt');await scene('Smited!',`Lightning cracks from a clear sky. You lose ${d} ❤️.`,[{t:'Onward',v:1}])}}}
-async function rival(){const h=RUN.hero,nmR=heroName().split(' ')[0];const L=randLook();L.title=nmR;stageSet(L);setTimeout(()=>stAct(FT[1],'wave'),300);
+async function rival(){const h=RUN.hero,nmR=heroName().split(' ')[0];const L=randLook();L.title=nmR;stageSet(L);await stBeat(250);await stAct(FT[1],'wave');
  const v=await scene('A Rival Adventurer',`${nmR}, another adventurer, blocks the bridge. "Only one hero gets the glory. Duel me for 20 gold?"`,[{t:'Accept the duel',v:1,dis:h.gold<20},{t:'🗣️ Talk your way past (Charm)',sub:'d20 vs 13',v:2},{t:'Turn back',v:0,ghost:true}]);if(!v)return;
  if(v==2){stAct(FT[0],'charm');const r=await d20(h.sk.charm,13,'Charm');if(r.ok){await scene('Friends now',`${nmR} laughs and lets you pass, tossing you a card for luck.`,[{t:'Onward',v:1}]);await giveCard(r_(obtainable()),nmR);return}await scene('Insulted!',`${nmR} draws steel. "Then we fight!"`,[{t:'Fight!',v:1}])}
  const foe={name:nmR,look:L,hp:12+RUN.act*3,deck:null,tr:[],boss:false,tier:RUN.act*2,noSneak:1,meta:{ty:'Medium humanoid (adventurer), neutral',st:[12+rnd(4),12+rnd(4),12,11+rnd(4),10,12]}};
  const ok=await battle(foe,`${nmR} grins. "Let's dance."`);if(!ok)return death();if(v==1){h.gold+=20;await scene('Wager won',`${nmR} grudgingly pays up.`,[{t:'Onward',v:1}],{coins:20})}}
-async function npc(beat){const [n,who]=r_(ST.npcs),h=RUN.hero,S0=RUN.story,kind=r_(['gift','lore','ask','gamble','gift']);stageSet(npcLookFor(n));setTimeout(()=>stAct(FT[1],'wave'),300);setTimeout(()=>stAct(FT[1],'talk'),1100);
- if(kind=='gift'){const id=Math.random()<.6?r_(newObtainable()):r_(obtainable());await scene(n,`You meet ${n}, ${who}.<br>"${r_(['Take this. You will need it more than I.','Found it on a dead adventurer. No offence.','The cards chose you. Or so my grandmother said.'])}"`,[{t:'Thank them',v:1}],{peek:1});stAct(FT[1],'give');await sleep(500);await giveCard(id,n)}
+async function npc(beat){const [n,who]=r_(ST.npcs),h=RUN.hero,S0=RUN.story,kind=r_(['gift','lore','ask','gamble','gift']);stageSet(npcLookFor(n));await stBeat(250);await stAct(FT[1],'wave');
+ if(kind=='gift'){const id=Math.random()<.6?r_(newObtainable()):r_(obtainable());await scene(n,`You meet ${n}, ${who}.<br>"${r_(['Take this. You will need it more than I.','Found it on a dead adventurer. No offence.','The cards chose you. Or so my grandmother said.'])}"`,[{t:'Thank them',v:1}]);stAct(FT[1],'give');await sleep(500);await giveCard(id,n)}
  else if(kind=='lore'){const heal=Math.min(h.max-h.hp,4);h.hp+=heal;await scene(n,`You meet ${n}, ${who}, who shares a fire and a story.<br>"${r_([`They say ${S0.villain.n} was once a hero, like you.`,`${S0.relic} hums when danger is near. Listen for it.`,`The road to ${S0.places[Math.min(2,RUN.act+1)]} is cursed. Watch your back.`,`I saw the villain's servants heading for ${S0.places[RUN.act]}. Dozens of them.`])}"${heal?`<br>The warm meal restores ${heal} ❤️.`:''}`,[{t:'Onward',v:1}],{heal})}
  else if(kind=='ask'){const v=await scene(n,`${n}, ${who}, blocks your path. "Please, my ${r_(['brother','cart','goat','apprentice'])} is stuck in a ravine! Help me?"`,[{t:'💪 Help (Might)',sub:'d20 vs 12',v:'might'},{t:'🗣️ Talk them into paying first (Charm)',sub:'d20 vs 14',v:'charm'},{t:'Walk on',v:'x',ghost:true}]);
   if(v=='x')return;stAct(FT[0],v);const r=await d20(h.sk[v],v=='might'?12:14,v=='might'?'Might':'Charm');stAct(FT[1],r.ok?'cheer':'talk');if(r.ok){const g=v=='charm'?30:18;h.gold+=g;await scene('Grateful',`"Bless you!" ${n} pays you <b>${g} gold</b>.`,[{t:'Onward',v:1}],{coins:g})}else{h.hp=Math.max(1,h.hp-2);await scene('Ouch','It goes badly. You lose 2 ❤️ and get no reward.',[{t:'Onward',v:1}])}}

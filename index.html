@@ -22,6 +22,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+#rotate{display:none;position:fixed;inset:0;z-index:200;background:#120c1c;color:#ffe24a;align-items:center;justify-content:center;text-align:center;font:700 22px/1.4 Nunito,sans-serif;padding:20px}
+@media (orientation:landscape) and (max-height:520px){#rotate{display:flex}}
+@media (min-width:700px) and (min-height:700px){
+ #start .box,#over .box,#ask .box,#camp .box{zoom:1.15}#camp .camp{max-height:calc(94vh / 1.15)}#camp.peek .box{max-height:calc(58vh / 1.15)}
+ #camp .box{max-width:560px}#hud{zoom:1.2}.tools{zoom:1.2}
+ .card{width:clamp(90px,min(14vw,12vh),160px)}#hand{min-height:calc(clamp(90px,min(14vw,12vh),160px)*1.5 + 24px)}
+ #say{font-size:20px}
+}
+@media (min-width:700px) and (min-height:900px){#start .box,#over .box,#ask .box,#camp .box{zoom:1.32}#camp .camp{max-height:calc(94vh / 1.32)}#camp.peek .box{max-height:calc(58vh / 1.32)}}
+@media (min-width:1000px) and (min-height:1100px){#start .box,#over .box,#ask .box,#camp .box{zoom:1.45}#camp .camp{max-height:calc(94vh / 1.45)}#camp.peek .box{max-height:calc(58vh / 1.45)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #cine{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
 .veil{position:absolute;inset:0;opacity:0}
@@ -198,7 +208,7 @@ body.imp2 #stage,body.imp2 #bg{filter:grayscale(1) contrast(7) brightness(1.3)}
  <h2>Stand and Deliver</h2>
  <p>Two wizards. One arena. Pick your card in secret, unleash it, then fling the dice. First to fall loses.</p>
  <div class="stack"><button class="btn" id="stBtn">Story<small>A randomly generated quest</small></button><button class="btn" id="contBtn" style="display:none">Continue story</button><button class="btn" id="arcBtn">Arcade<small>Winner stays on. How many can you beat?</small></button><button class="btn ghost" id="goBtn" style="display:none">Quick duel</button><button class="btn ghost" id="rulesBtn">How to play</button></div><div class="soon" id="bestTxt"></div>
- <div class="soon">A Hidden Wizard Games duel. Online battles against friends are coming next.</div>
+ 
 </div></div>
 
 <div class="modal" id="rules"><div class="box">
@@ -263,7 +273,7 @@ const newObtainable=()=>Object.keys(NEWC).filter(i=>!UNIQUE.has(i));
 // ---------- skill bonuses on matching card symbols ----------
 const SKCARD={mel:['might','Might'],mag:['wits','Wits'],def:['agility','Agility'],heal:['charm','Charm']};
 const MSTAT={mel:0,def:1,mag:3,heal:4};
-function rollBonus(p,kind){if(!RUN||!RUN.foe)return null;if(p===H&&RUN.mode=='story'&&RUN.hero.sk&&SKCARD[kind]){const v=Math.max(0,(RUN.hero.sk[SKCARD[kind][0]]||0)-1);return v?{v,l:SKCARD[kind][1]}:null}
+function rollBonus(p,kind){if(!RUN||!RUN.foe)return null;if(p===H&&RUN.mode=='story'&&RUN.hero.sk&&SKCARD[kind]){let v=Math.max(0,(RUN.hero.sk[SKCARD[kind][0]]||0)-1),l=SKCARD[kind][1];if(kind=='def'&&RUN.hero.gear.shield&&RUN.hero.gear.shield.v){v+=RUN.hero.gear.shield.v;l+=' & shield'}return v?{v,l}:null}
  if(p===E&&RUN.foe.meta&&RUN.foe.meta.st&&MSTAT[kind]!=null){const st=RUN.foe.meta.st[MSTAT[kind]],v=Math.floor((st-10)/2);return v?{v,l:['STR','DEX','','INT','WIS'][MSTAT[kind]]}:null}return null}
 // ---------- out-of-battle HUD + reward animations ----------
 function hudSync(){if(!RUN||!RUN.hero)return;const h=RUN.hero;$('pHp').textContent=h.hp;const w=(h.hp/h.max*100)+'%';$('pBar').style.width=w;$('pLag').style.width=w;$('pBar').className=h.hp<h.max/2?'lo':''}
@@ -785,10 +795,33 @@ function drawF0(c,f){if(LOOK[f.i]&&LOOK[f.i].beast)return drawBeast(c,f,LOOK[f.i
  armD(c,f,R,L,2,true);leg(c,R,L,R.k2,R.f2,true);leg(c,R,L,R.k1,R.f1,false);skirt(c,R,L);torso(c,R,L);if(L.amulet)amuletD(c,R,L);headD(c,f,R,L);c.lineWidth=1.7*s;armD(c,f,R,L,1,false);if(f.props[1]&&f.props[1].startsWith('shield')){c.lineWidth=1.7*s;prop(c,f,R,f.props[1],R.h2,R.e2);c.strokeStyle=OUT}}
 const TIP={staffA:0,orbF:0,staff:0,sword:62,swordG:62,axe:58,hammer:52,dagger:26,fist:0};
 // ---------- visible equipment ----------
+// ---------- story kit decks: your gear decides your cards ----------
+const KIT={base:{healing_potion:3,greater_healing_potion:1,energy_potion:2,evasion:2,disengage:1,battle_focus:1,inner_calm:1,anticipate:1,second_wind:1,taunt:1,flinch:1,terrify:1,pickpocket:1,improve_arsenal:1,charm:1},
+ unarmed:{surprise_attack:4,slashing_attack:1},
+ rusty_sword:{slashing_attack:3,surprise_attack:2,parry:2},
+ iron_sword:{slashing_attack:3,power_strike:2,surprise_attack:2,parry:2,counterstrike:1},
+ runed_blade:{slashing_attack:3,power_strike:3,twin_blades:2,assassinate:1,parry:2,counterstrike:2},
+ dragon_axe:{crushing_blow:3,brutal_cleave:2,frenzy:2,executioner:1,whirlwind:1,warcry:2,reckless_charge:1},
+ nofocus:{},wizard_innate:{magic_missile:2,firebolt:1},
+ crooked_wand:{magic_missile:2,firebolt:2,weaken:1},
+ oak_staff:{magic_missile:2,firebolt:2,frost_blast:2,weaken:2,mind_flare:1},
+ arc_staff:{magic_missile:2,firebolt:2,frost_blast:2,life_leech:2,curse:2,chain_lightning:1,shatter:1,mind_flare:1},
+ star_orb:{magic_missile:2,shadow_strike:2,life_leech:2,curse:2,spirit_blast:1,meteor:1,hex_bolt:1,ice_lance:1,shatter:1},
+ noshield:{block:1},
+ wood_shield:{block:3,shield_defence:1},
+ kite_shield:{block:3,shield_defence:2,shield_bash:1,counterstrike:1},
+ tower_shield:{block:3,shield_defence:3,shield_bash:1,stone_skin:1,forcefield:1},
+ noward:{},ward_amulet:{absorb:2},runic_cloak:{absorb:2,forcefield:1,mirror_ward:1}};
+const UNLOCK=id=>{const k=KIT[id];return k?Object.keys(k).map(c=>D[c]?D[c][0]:c).join(', '):''};
+function gearId(h,slot){const x=h.gear&&h.gear[slot];if(!x)return null;return x.id||((GEAR[slot]||[]).find(z=>z.n==x.n)||{}).id||null}
+function kitDeck(h){const parts=[KIT.base];const w=gearId(h,'weapon'),m=gearId(h,'focus'),sh=gearId(h,'shield'),wd=gearId(h,'ward');
+ parts.push(KIT[w]||KIT.unarmed);if(m)parts.push(KIT[m]);if(h.look&&h.look.kind=='wiz'&&!m)parts.push(KIT.wizard_innate);parts.push(KIT[sh]||KIT.noshield);if(wd)parts.push(KIT[wd]);
+ const cnt={};for(const p of parts)for(const k in p)cnt[k]=(cnt[k]||0)+p[k];const out=[];for(const k in cnt)if(D[k])for(let i=0;i<cnt[k];i++)out.push(card(k));return shuffle(out)}
+
 function gearOf(f){if(!RUN||!RUN.hero||f.i!=0||RUN.mode!='story'||!RUN.hero.gear)return null;const g=RUN.hero.gear,id=slot=>{const x=g[slot];if(!x)return null;return x.id||((GEAR[slot]||[]).find(z=>z.n==x.n)||{}).id||null};
  return{w:{iron_sword:'sword',runed_blade:'swordG',dragon_axe:'axe'}[id('weapon')]||null,m:{oak_staff:'staff',arc_staff:'staffA',star_orb:'orbF'}[id('focus')]||null,ar:id('armour'),wd:id('ward')}}
 function equipLook(h){const L={...h.look},g=gearOf({i:0});if(!g)return L;if(g.ar=='chain')L.outfit='armor';if(g.ar=='leather')L.outfit='leather';
- if(g.wd=='runic_cloak'){L.noCape=false;L.cape=['#2a3a8a','#18225a'];L.runic=1}if(g.wd=='ward_amulet')L.amulet=1;return L}
+ {const si=gearId(h,'shield');if(si)L.shS={wood_shield:'wood',kite_shield:'kite',tower_shield:'tower'}[si]}if(g.wd=='runic_cloak'){L.noCape=false;L.cape=['#2a3a8a','#18225a'];L.runic=1}if(g.wd=='ward_amulet')L.amulet=1;return L}
 function gearBack(c,f,R){const g=gearOf(f);if(!g)return;const d=R.d,s=R.s,r2b=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
  const place=(type,h,wd)=>{const n=Math.hypot(wd[0],wd[1]),w=[wd[0]/n,wd[1]/n],u=r2b(w,d*Math.PI/2),e=[h[0]-u[0]*10,h[1]-u[1]*10];prop(c,f,R,type,h,e)};
  const held=f.props[0];
@@ -1450,12 +1483,13 @@ async function give(p,k,fast){for(let i=0;i<k;i++){const c=(p===E&&RUN&&RUN.foe&
 let RUN=null;
 const SKILLS=[['might','Might','💪'],['agility','Agility','🤸'],['wits','Wits','🧠'],['charm','Charm','🗣️']];
 const GEAR={
- weapon:[{id:'iron_sword',n:'Iron Sword',d:'+1 melee damage',v:1,c:30},{id:'runed_blade',n:'Runed Blade',d:'+2 melee damage',v:2,c:70},{id:'dragon_axe',n:'Dragonbone Axe',d:'+3 melee damage',v:3,c:120}],
- focus:[{id:'oak_staff',n:'Oak Staff',d:'+1 magic damage',v:1,c:30},{id:'arc_staff',n:'Archmage Staff',d:'+2 magic damage',v:2,c:70},{id:'star_orb',n:'Starfall Orb',d:'+3 magic damage',v:3,c:120}],
+ weapon:[{id:'rusty_sword',n:'Rusty Sword',d:'Your trusty old blade',v:0,c:0},{id:'iron_sword',n:'Iron Sword',d:'+1 melee damage',v:1,c:30},{id:'runed_blade',n:'Runed Blade',d:'+2 melee damage',v:2,c:70},{id:'dragon_axe',n:'Dragonbone Axe',d:'+3 melee damage',v:3,c:120}],
+ focus:[{id:'crooked_wand',n:'Crooked Wand',d:'A beginner\'s wand',v:0,c:0},{id:'oak_staff',n:'Oak Staff',d:'+1 magic damage',v:1,c:30},{id:'arc_staff',n:'Archmage Staff',d:'+2 magic damage',v:2,c:70},{id:'star_orb',n:'Starfall Orb',d:'+3 magic damage',v:3,c:120}],
  armour:[{id:'leather',n:'Leather Armour',d:'Take 1 less melee damage',v:1,c:35},{id:'chain',n:'Chainmail',d:'Take 2 less melee damage',v:2,c:80}],
  ward:[{id:'ward_amulet',n:'Ward Amulet',d:'Take 1 less magic damage',v:1,c:35},{id:'runic_cloak',n:'Runic Cloak',d:'Take 2 less magic damage',v:2,c:80}],
+ shield:[{id:'wood_shield',n:'Wooden Shield',d:'+0 defence rolls',v:0,c:25},{id:'kite_shield',n:'Kite Shield',d:'+1 defence rolls',v:1,c:60},{id:'tower_shield',n:'Tower Shield',d:'+2 defence rolls',v:2,c:110}],
  vital:[{id:'heart_charm',n:'Heart Charm',d:'+2 max health',v:2,c:30},{id:'troll_blood',n:'Troll Blood Flask',d:'+4 max health',v:4,c:60}]};
-const SLOTN={weapon:'Weapon',focus:'Focus',armour:'Armour',ward:'Ward'};
+const SLOTN={weapon:'Weapon',focus:'Focus',shield:'Shield',armour:'Armour',ward:'Ward'};
 const MONSTERS0=[
  {n:'Goblin Cutthroat',k:'orc',skin:['#a8c050','#7a9030'],hair:'bald',hat:'bandana',ty:'Small humanoid (goblinoid), chaotic evil',st:[8,15,10,10,8,8],deck:['surprise_attack','slashing_attack','pickpocket','evasion','taunt','healing_potion'],tr:[]},
  {n:'Skeleton Knight',k:'adv',skin:['#ece6d4','#bcb4a0'],hat:'helm',outfit:'armor',ty:'Medium undead, lawful evil',st:[15,11,15,6,8,5],deck:['slashing_attack','crushing_blow','shield_bash','shield_defence','parry','warcry'],tr:['hide']},
@@ -1498,7 +1532,8 @@ const PUZZLES=[
  {t:'The Spirit Toll',p:'A ghostly ferryman blocks the river crossing. "The dead demand a toll."',sk:'charm',dc:13,cards:['spirit_blast','curse','shadow_strike'],cardTxt:'Banish him with dark magic',win:'The ferryman bows and rows you across, leaving a gift on the bank.',lose:'The ferryman takes his toll in life force instead.'}];
 const r_=a=>a[rnd(a.length)];
 const heroName=()=>r_(['Ash','Bryn','Cass','Dain','Elra','Finn','Gwen','Hale','Isolde','Jory','Kael','Lira','Mott','Nyle','Orla','Perrin','Quinn','Rook','Sable','Tamsin','Ulric','Vale','Wren','Xan','Yara','Zeke'])+' '+r_(['Ashford','Blackthorn','Brightwater','Cinderfell','Duskbane','Emberly','Frostvale','Grimm','Holloway','Ironside','Kettleblack','Longstride','Mossbrook','Oakheart','Ravenscar','Stormcrow','Thistledown','Wildmere']);
-function newHero(){return{name:heroName(),look:randLook(),hp:20,max:20,gold:20,sk:{might:1,agility:1,wits:1,charm:1},gear:{},satchel:[],wins:0,spBought:0}}
+function starterGear(L){return L.kind=='wiz'||L.kind=='elf'?{focus:{n:'Crooked Wand',v:0,id:'crooked_wand'}}:{weapon:{n:'Rusty Sword',v:0,id:'rusty_sword'}}}
+function newHero(){const look=randLook();return{name:heroName(),look,hp:20,max:20,gold:20,sk:{might:1,agility:1,wits:1,charm:1},gear:starterGear(look),satchel:[],wins:0,spBought:0}}
 const hb=(h,s)=>h.gear[s]?h.gear[s].v:0;
 function heroStats(h){return{mel:hb(h,'weapon'),mag:hb(h,'focus'),dmel:hb(h,'armour'),dmag:hb(h,'ward')}}
 function runSave(){try{if(RUN&&RUN.mode=='story')localStorage.setItem('sad_story',JSON.stringify(RUN));else localStorage.removeItem('sad_story')}catch(e){}}
@@ -1508,7 +1543,7 @@ function runSetBest(n){try{if(n>runBest())localStorage.setItem('sad_best',n)}cat
 function makeFoe(m,tier,boss,title,hpSet){const L=dressLook(m.k=='wiz'||m.k=='adv'?baseLook(m.k):raceLook(m.k));L.kind=m.k;if(m.skin)L.skin=m.skin;if(m.hair)L.hairS=m.hair;if(m.hat)L.hatS=m.hat;if(m.outfit)L.outfit=m.outfit;if(m.k=='wiz'&&m.hat&&m.hat!='wizard')L.hatS=m.hat;
  if(m.beast){L.beast=m.beast;L.fur=m.fur;L.ln=BEAST_LN[m.beast];L.skin=m.fur;L.hair=[m.fur[1],m.fur[1]];L.hairS='bald';L.hatS='none';L.eyeC=m.beast=='spider'?'#ff3a3a':'#ffe040';L.idle='relaxed'}const meta={ty:m.ty,st:m.st};const hp=hpSet||(boss?Math.min(30,16+tier*2):Math.min(18,9+tier+rnd(3)));return{meta,name:title||m.n,look:L,hp,deck:m.deck,tr:boss?[...new Set([...(m.tr||[]),r_(Object.keys(TRAITS))])]:(m.tr||[]),boss:!!boss,tier}}
 // ---------- UI ----------
-function heroBar(){const h=RUN.hero,s=heroStats(h);const gear=Object.keys(SLOTN).filter(k=>h.gear[k]).map(k=>h.gear[k].n).join(', ')||'No gear yet';
+function heroBar(){const h=RUN.hero,s=heroStats(h);const gear=(Object.keys(SLOTN).filter(k=>h.gear[k]).map(k=>h.gear[k].n).join(', ')||'No gear yet')+(RUN.mode=='story'?` · Deck: ${kitDeck(h).length} cards`:'');
  return `<div class="hb"><div class="hbTop"><b>${h.name}</b><span>❤️ ${h.hp}/${h.max}</span><span>🪙 ${h.gold}</span>${RUN.mode=='arcade'?`<span>🏆 ${h.wins}</span>`:''}</div>
  <div class="hbRow">${SKILLS.map(([k,n,i])=>`<span title="${n}">${i} ${n} ${h.sk[k]}</span>`).join('')}</div>
  <div class="hbRow"><span>⚔️ +${s.mel}</span><span>✨ +${s.mag}</span><span>🛡️ ${s.dmel}</span><span>🔮 ${s.dmag}</span></div>
@@ -1541,9 +1576,9 @@ async function death(){const h=RUN.hero;if(RUN.mode=='arcade'){const b=runBest()
  try{localStorage.removeItem('sad_story')}catch(e){}RUN=null;modal('camp',false);modal('start')}
 // ---------- shop / rest ----------
 async function shop(name){const h=RUN.hero;{const L=npcLookFor('Merchant');L.hatS=pk(['straw','cap','bandana']);stageSet(L,'cart');setTimeout(()=>stAct(FT[1],'wave'),300)}const disc=Math.min(.3,h.sk.charm*.05);const price=c=>Math.max(1,Math.round(c*(1-disc)));
- const stock=[];for(const slot of ['weapon','focus','armour','ward']){const cur=hb(h,slot),next=GEAR[slot].find(g=>g.v>cur);if(next)stock.push({...next,slot})}
+ const stock=[];for(const slot of ['weapon','focus','shield','armour','ward']){const has=!!h.gear[slot],cur=has?hb(h,slot):-1,next=GEAR[slot].find(g=>g.v>cur&&g.c>0);if(next)stock.push({...next,slot})}
  stock.push({...r_(GEAR.vital),slot:'vital'});const cardId=Math.random()<.7?r_(newObtainable()):r_(obtainable());
- while(1){const items=[...stock.filter(s=>!s.sold).map(s=>({t:`${s.n}`,sub:`${s.d} · ${price(s.c)}🪙`,v:s,dis:h.gold<price(s.c)})),
+ while(1){const items=[...stock.filter(s=>!s.sold).map(s=>({t:`${s.n}`,sub:`${s.d}${KIT[s.id]?' · Cards: '+UNLOCK(s.id):''} · ${price(s.c)}🪙`,v:s,dis:h.gold<price(s.c)})),
    {t:'Skill point',sub:`+1 to any skill · ${price(25+h.spBought*10)}🪙`,v:'sp',dis:h.gold<price(25+h.spBought*10)},
    {t:'Healing draught',sub:`Heal 8 · ${price(12)}🪙`,v:'pot',dis:h.gold<price(12)||h.hp>=h.max},
    ...(RUN.shopCard!==false?[{t:'Mystery card: '+D[cardId][0],sub:`Adds to your satchel · ${price(22)}🪙`,v:'card',dis:h.gold<price(22)}]:[]),
@@ -1625,7 +1660,7 @@ async function arcade(){RUN={mode:'arcade',hero:{name:'You',look:randLook(),hp:2
   await scene(`${h.wins} win${h.wins==1?'':'s'}!`,`You stay on. A new challenger steps into the arena…${rec?`<br><span class="dim">You catch your breath: +${rec} health (now ${h.hp}).</span>`:''}`,[{t:'Next fight',v:1}],{noHero:1})}}
 async function createHero(){const h=RUN.hero;while(1){stageSet(null);const L=h.look;
   const v=await scene('Your hero',`<b>${h.name}</b>, ${({wiz:'wizard',adv:'adventurer',dwarf:'dwarf',elf:'elf',orc:'orc'})[L.kind]}.<br><span class="dim">That's them on the left of the arena.</span>`,[{t:'Choose this hero',v:1},{t:'Reroll look',v:2,ghost:true},{t:'New name',v:3,ghost:true}],{peek:1});
-  if(v==1)break;if(v==2){h.look=randLook()}if(v==3)h.name=heroName()}}
+  if(v==1)break;if(v==2){h.look=randLook();h.gear=starterGear(h.look)}if(v==3)h.name=heroName()}}
 // ---------- story ----------
 function genStory(){const places=shuffle([...ST.places]).slice(0,3),villain=r_(ST.villains);const lts=shuffle([...MONSTERS]).slice(0,2);
  return{villain,relic:r_(ST.relics),doom:r_(ST.dooms),town:r_(ST.towns),places,lts,twist:r_(ST.twists),mentor:r_(ST.npcs)}}
@@ -1650,7 +1685,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 const mk=n=>({name:n,hp:20,max:20,hand:[],cur:{},nxt:{},bonus:[],x:{}});
 async function start(){fReset();build();H=mk('You');E=mk('Rival');turn=0;$('logList').innerHTML='';clearDice();
- const F=RUN&&RUN.foe;if(F){H.hp=RUN.hero.hp;H.max=RUN.hero.max;E.hp=E.max=F.hp;E.title=F.name.split(',')[0];LOOK[0]=RUN.mode=='story'?equipLook(RUN.hero):RUN.hero.look;LOOK[1]=F.look;nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}}
+ const F=RUN&&RUN.foe;if(F&&RUN.mode=='story'){deck=kitDeck(RUN.hero);deckUI()}if(F){H.hp=RUN.hero.hp;H.max=RUN.hero.max;E.hp=E.max=F.hp;E.title=F.name.split(',')[0];LOOK[0]=RUN.mode=='story'?equipLook(RUN.hero):RUN.hero.look;LOOK[1]=F.look;nameFighters();for(const f of FT){f.pose=stanceOf(f);f.base=stanceOf(f);f.snap=1}}
  const nl=(id,t)=>{const e=document.querySelector(id+' .nm');if(e&&e.firstChild){e.firstChild.textContent=t+' ';e.classList.toggle('long',t.length>8);e.classList.toggle('xlong',t.length>10)}};nl('#pSide',F?RUN.hero.name.split(' ')[0]:'You');nl('#eSide',F?E.title:'Rival');if(F&&F.name!='Rival'){const b=document.querySelector('#eSide small');if(b)b.textContent=''}
  for(const s of ['eSlot','pSlot'])setSlot(s,null);render();deckUI();$('say').innerHTML=F?`<em>${F.name}</em> attacks!`:'The cards are dealt…';
  for(let i=0;i<5;i++){await give(H,1,1);await give(E,1,1)}
@@ -1959,5 +1994,6 @@ window.__dbg={enc:k=>({trap,fountain,treasure,ambush,caravan,shrine,rival})[k]()
  TH=THEMES[Math.floor(Math.random()*THEMES.length)];addEventListener('resize',size);document.addEventListener('visibilitychange',go);size();go()}
 }
 </script>
+<div id="rotate"><div><div style="font-size:64px">📱↻</div><b>Turn your phone upright</b><br>Stand and Deliver plays in portrait.</div></div>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></body>
 </html>
